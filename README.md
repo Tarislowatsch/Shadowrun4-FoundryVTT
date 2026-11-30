@@ -12,7 +12,7 @@ A custom implementation of **Shadowrun 4th Edition** for Foundry Virtual Tableto
 - Condition monitors (Physical / Stun / Matrix)
 - Lifestyle field
 - Edit-mode toggle for locked sheets
-- Character import from Chummer XML (GM tool, _unstable_)
+- Character import from Chummer XML (GM tool, _unstable_; moving to the [Chummer Import module](https://foundryvtt.com/packages/sr4-chummer-import))
 
 ## Items
 
@@ -113,6 +113,8 @@ All combat, magic, and matrix flow settings live in a dedicated **"Combat & Reac
 - Source Books (GM menu): bind rulebook codes to PDF Pager PDF pages for the item-card source link
 
 ## Character Importer
+
+> **Moving to a module.** The Chummer import is now available as the module [Shadowrun 4e - Chummer Import](https://foundryvtt.com/packages/sr4-chummer-import). The Character and XML Importer below still work in the system for now, but a later major version removes them. While the module is active, the system hides its own import buttons.
 
 > **Unstable.** Results are not perfect yet — review the imported actor before play.
 

@@ -3,7 +3,7 @@ import { isImporterModuleActive } from '@utils/game/importer-module.js';
 import { TEMPLATES, renderTemplate } from '@utils/templates';
 
 export const IMPORTER_MODULE_URL =
-  'https://github.com/Tarislowatsch/fvtt-sr4-chummer-import';
+  'https://foundryvtt.com/packages/sr4-chummer-import';
 const SHOWN_KEY = 'importerMoveNoticeShown';
 
 export class ImporterMoveNoticeHook {

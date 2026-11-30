@@ -60,7 +60,7 @@
       "importing": "Importiere… {percent}%",
       "invalidItems": "{count} ungültige Einträge wurden übersprungen. Details stehen in der Browser-Konsole.",
       "moveNotice": {
-        "link": "sr4-chummer-import auf GitHub",
+        "link": "sr4-chummer-import auf foundryvtt.com",
         "text": "Der Chummer-Import zieht aus dem System in das Modul sr4-chummer-import. Vorerst funktioniert er noch im System, eine spätere Hauptversion entfernt ihn aber. Installiere und aktiviere das Modul, um weiter Charaktere und Kompendien zu importieren; das System blendet dann seine eigenen Import-Buttons aus.",
         "title": "Der Importer zieht in ein Modul"
       },

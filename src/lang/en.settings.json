@@ -60,7 +60,7 @@
       "importing": "Importing… {percent}%",
       "invalidItems": "Skipped {count} invalid entries. See the browser console for details.",
       "moveNotice": {
-        "link": "sr4-chummer-import on GitHub",
+        "link": "sr4-chummer-import on foundryvtt.com",
         "text": "The Chummer import will move from the system into the module sr4-chummer-import. It still works in the system for now, but a later major version removes it. Install and activate the module to keep importing characters and compendia; the system then hides its own import buttons.",
         "title": "The importer moves into a module"
       },

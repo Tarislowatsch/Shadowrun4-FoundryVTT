@@ -67,9 +67,9 @@ describe('ImporterMoveNoticeHook', () => {
     expect(ChatMessage.create).toHaveBeenCalledTimes(1);
   });
 
-  it('links the public module repository', () => {
+  it('links the module package page', () => {
     expect(IMPORTER_MODULE_URL).toBe(
-      'https://github.com/Tarislowatsch/fvtt-sr4-chummer-import'
+      'https://foundryvtt.com/packages/sr4-chummer-import'
     );
   });
 
