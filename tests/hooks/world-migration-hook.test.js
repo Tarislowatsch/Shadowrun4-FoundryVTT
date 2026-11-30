@@ -6,12 +6,18 @@ vi.mock('@effects/flag-namespace-migration.js', () => ({
 vi.mock('@models/shared/legacy-system-data-migration.js', () => ({
   rewriteWorldSystemData: vi.fn(async () => 0),
 }));
+vi.mock('@models/actor/essence-base-migration.js', () => ({
+  resetWorldEssenceBase: vi.fn(async () => 0),
+}));
 
 const { migrateWorldFlagNamespace } = await import(
   '@effects/flag-namespace-migration.js'
 );
 const { rewriteWorldSystemData } = await import(
   '@models/shared/legacy-system-data-migration.js'
+);
+const { resetWorldEssenceBase } = await import(
+  '@models/actor/essence-base-migration.js'
 );
 const { WorldMigrationHook } = await import(
   '../../src/hooks/world-migration-hook.js'
@@ -32,7 +38,11 @@ async function runHook() {
 }
 
 beforeEach(() => {
-  settings = { flagMigrationVersion: 0, systemDataMigrationVersion: 0 };
+  settings = {
+    flagMigrationVersion: 0,
+    systemDataMigrationVersion: 0,
+    essenceBaseMigrationVersion: 0,
+  };
   errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   globalThis.Hooks = { once: vi.fn() };
@@ -48,6 +58,7 @@ beforeEach(() => {
   };
   migrateWorldFlagNamespace.mockReset().mockResolvedValue(0);
   rewriteWorldSystemData.mockReset().mockResolvedValue(0);
+  resetWorldEssenceBase.mockReset().mockResolvedValue(0);
 });
 
 afterEach(() => {
@@ -67,9 +78,11 @@ describe('WorldMigrationHook', () => {
 
     expect(migrateWorldFlagNamespace).toHaveBeenCalledOnce();
     expect(rewriteWorldSystemData).toHaveBeenCalledOnce();
+    expect(resetWorldEssenceBase).toHaveBeenCalledOnce();
     expect(settings).toEqual({
       flagMigrationVersion: 1,
       systemDataMigrationVersion: 1,
+      essenceBaseMigrationVersion: 1,
     });
   });
 
@@ -92,6 +105,7 @@ describe('WorldMigrationHook', () => {
 
     expect(migrateWorldFlagNamespace).not.toHaveBeenCalled();
     expect(rewriteWorldSystemData).not.toHaveBeenCalled();
+    expect(resetWorldEssenceBase).not.toHaveBeenCalled();
   });
 
   it('warns about a locked world pack once, not once per migration', async () => {
@@ -109,7 +123,11 @@ describe('WorldMigrationHook', () => {
   });
 
   it('does not warn once every migration is done', async () => {
-    settings = { flagMigrationVersion: 1, systemDataMigrationVersion: 1 };
+    settings = {
+      flagMigrationVersion: 1,
+      systemDataMigrationVersion: 1,
+      essenceBaseMigrationVersion: 1,
+    };
     game.packs = [
       {
         collection: 'world.locked',
@@ -123,16 +141,23 @@ describe('WorldMigrationHook', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('reports how many documents a migration changed', async () => {
-    rewriteWorldSystemData.mockResolvedValue(3);
+  it.each([
+    ['flagNamespace', () => migrateWorldFlagNamespace],
+    ['systemData', () => rewriteWorldSystemData],
+    ['essenceBase', () => resetWorldEssenceBase],
+  ])(
+    'reports how many documents the %s migration changed',
+    async (key, migration) => {
+      migration().mockResolvedValue(3);
 
-    await runHook();
+      await runHook();
 
-    expect(ui.notifications.info).toHaveBeenCalledOnce();
-    expect(ui.notifications.info).toHaveBeenCalledWith(
-      expect.stringContaining('sr4.migration.systemData.done')
-    );
-  });
+      expect(ui.notifications.info).toHaveBeenCalledOnce();
+      expect(ui.notifications.info).toHaveBeenCalledWith(
+        expect.stringContaining(`sr4.migration.${key}.done`)
+      );
+    }
+  );
 
   it('stays quiet when nothing needed migrating', async () => {
     await runHook();

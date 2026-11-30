@@ -1,5 +1,6 @@
 import { migrateWorldFlagNamespace } from '@effects/flag-namespace-migration.js';
 import { rewriteWorldSystemData } from '@models/shared/legacy-system-data-migration.js';
+import { resetWorldEssenceBase } from '@models/actor/essence-base-migration.js';
 import { isPrimaryGM } from '@utils/actor-ownership.js';
 import { SYSTEM_ID } from '@utils/game/system-id.js';
 import { warnAboutLockedWorldPacks } from '@utils/game/world-packs.js';
@@ -19,6 +20,12 @@ export const WORLD_MIGRATIONS = [
     setting: 'systemDataMigrationVersion',
     version: 1,
     run: rewriteWorldSystemData,
+  },
+  {
+    key: 'essenceBase',
+    setting: 'essenceBaseMigrationVersion',
+    version: 1,
+    run: resetWorldEssenceBase,
   },
 ];
 

@@ -88,6 +88,10 @@
       "upload": "XML-Dateien"
     },
     "migration": {
+      "essenceBase": {
+        "done": "Grund-Essenz von {count} Charakter(en) auf 6 zurückgesetzt. Ein früherer Sheet-Fehler hatte die reduzierte Essenz als Grundwert gespeichert.",
+        "failed": "Die Grund-Essenz konnte nicht zurückgesetzt werden. Details in der Konsole."
+      },
       "flagNamespace": {
         "done": "{count} Effekt(e) in den shadowrun4e-Flag-Namensraum migriert.",
         "failed": "Der shadowrun4e-Flag-Namensraum konnte nicht migriert werden. Details in der Konsole."

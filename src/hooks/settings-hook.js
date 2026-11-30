@@ -338,6 +338,13 @@ function registerInternalSettings() {
     default: 0,
   });
 
+  game.settings.register(SR4.namespace, 'essenceBaseMigrationVersion', {
+    scope: 'world',
+    config: false,
+    type: Number,
+    default: 0,
+  });
+
   game.settings.register(SR4.namespace, 'lastSeenSystemVersion', {
     scope: 'world',
     config: false,

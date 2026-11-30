@@ -88,6 +88,10 @@
       "upload": "XML files"
     },
     "migration": {
+      "essenceBase": {
+        "done": "Reset the base essence of {count} character(s) to 6. An earlier sheet bug had saved the reduced essence as the base value.",
+        "failed": "Could not reset the base essence. See the console for details."
+      },
       "flagNamespace": {
         "done": "Migrated {count} effect(s) to the shadowrun4e flag namespace.",
         "failed": "Could not migrate the shadowrun4e flag namespace. See the console for details."
