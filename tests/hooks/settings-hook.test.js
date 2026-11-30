@@ -88,6 +88,26 @@ describe('SettingsHook', () => {
     expect(missing).toEqual([]);
   });
 
+  it('registers the XML importer menu without the import module', () => {
+    expect(menus.has('xmlImporter')).toBe(true);
+  });
+
+  it('leaves the XML importer menu to an active import module', () => {
+    settings.clear();
+    menus.clear();
+    globalThis.game.modules = new Map([
+      ['sr4-chummer-import', { active: true }],
+    ]);
+    try {
+      new SettingsHook();
+    } finally {
+      delete globalThis.game.modules;
+    }
+
+    expect(menus.has('xmlImporter')).toBe(false);
+    expect(settings.has('importerEnabledSources')).toBe(true);
+  });
+
   it('registers every flow menu key as a hidden setting', () => {
     const broken = FLOW_KEYS.filter(
       (key) => settings.get(key)?.config !== false

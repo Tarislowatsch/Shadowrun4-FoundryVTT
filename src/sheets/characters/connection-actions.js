@@ -9,5 +9,7 @@ export async function onDeleteConnection(event, target) {
     target.dataset.connectionKey ??
     target.closest('[data-connection-key]')?.dataset.connectionKey;
   if (!key) return;
-  await this.actor.update({ [`system.connections.-=${key}`]: null });
+  await this.actor.update({
+    [`system.connections.${key}`]: new foundry.data.operators.ForcedDeletion(),
+  });
 }

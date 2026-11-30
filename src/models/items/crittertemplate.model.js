@@ -6,6 +6,9 @@ import {
 
 const fields = foundry.data.fields;
 
+/** @type {readonly string[]} */
+export const CRITTER_ACTOR_TYPES = Object.freeze(['npc', 'spirit', 'sprite']);
+
 const critterAttributeField = () =>
   new fields.SchemaField({
     value: new fields.NumberField({ initial: 0, integer: true }),

@@ -1,82 +1,86 @@
 import {
+  asList,
+  importSourceOf,
   mappedName,
   parseNumber,
-  sourceOf,
   parseQualities,
   parseBonus,
   parsePowerList,
   mergeVariantOverBase,
 } from './helpers.js';
-import {
-  critterActorType,
-  ATTRIBUTE_MAP,
-  FORCE_SPIRIT_CATEGORIES,
-  FORCE_SPRITE_CATEGORIES,
-} from './constants.js';
-import { isForceFormula } from '@domains/magic/force-formula.js';
+import { critterActorType, ATTRIBUTE_MAP } from './constants.js';
 
 /**
- * @typedef {object} AttributeLimit
- * @property {number} min
- * @property {number} max
- * @property {number} aug
+ * @typedef {import('./helpers.js').ImportTemplate & { itemType: 'metatype', category: string, baseMetatype?: string, attributes: Record<string, { min: number, max: number, aug: number }>, movement: string }} ImportMetatypeData
+ * @typedef {{ name: string, rating: number, ratingFormula: string, specialization: string }} ImportCritterSkill
+ * @typedef {import('./helpers.js').ImportTemplate & { itemType: 'critter', category: string, actorType: 'npc'|'spirit'|'sprite', baseTemplate?: string, attributes: Record<string, { value: number, formula: string }>, movement: string, complexForms: string[], optionalComplexForms: string[], skills: ImportCritterSkill[] }} ImportCritterData
  */
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {Record<string, AttributeLimit>}
+ * @returns {Record<string, { min: number, max: number, aug: number }>}
  */
 function parseAttributes(record) {
-  /** @type {Record<string, AttributeLimit>} */
-  const attrs = {};
-  for (const [prefix, key] of ATTRIBUTE_MAP) {
-    attrs[key] = {
-      min: parseNumber(record[`${prefix}min`], 0),
-      max: parseNumber(record[`${prefix}max`], 0),
-      aug: parseNumber(record[`${prefix}aug`], 0),
-    };
-  }
-  return attrs;
+  return Object.fromEntries(
+    ATTRIBUTE_MAP.map(([prefix, key]) => [
+      key,
+      {
+        min: parseNumber(record[`${prefix}min`], 0),
+        max: parseNumber(record[`${prefix}max`], 0),
+        aug: parseNumber(record[`${prefix}aug`], 0),
+      },
+    ])
+  );
 }
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {Omit<ImportMetatypeData, 'itemType' | 'name' | 'category' | 'attributes' | 'source'>}
  */
-export function mapMetatype(record) {
-  const { reach, armorBallistic, armorImpact } = parseBonus(record);
-  const qualities = parseQualities(record);
-
+function sharedTemplateFields(record) {
   return {
+    bp: parseNumber(record.bp, 0),
+    movement: String(record.movement ?? '').trim(),
+    qualities: parseQualities(record),
+    ...parseBonus(record),
+    powers: parsePowerList(record, 'powers'),
+    optionalPowers: parsePowerList(record, 'optionalpowers'),
+  };
+}
+
+/**
+ * @param {Record<string, unknown>} record
+ * @returns {ImportMetatypeData}
+ */
+export function toImportMetatype(record) {
+  return {
+    itemType: 'metatype',
     name: mappedName(record, 'Unnamed Metatype'),
-    type: 'Metatype',
-    system: {
-      category: String(record.category ?? '').trim() || 'Metahuman',
-      bp: parseNumber(record.bp, 0),
-      baseMetatype: '',
-      attributes: parseAttributes(record),
-      movement: String(record.movement ?? '').trim(),
-      qualities,
-      reach,
-      armorBallistic,
-      armorImpact,
-      powers: parsePowerList(record, 'powers'),
-      optionalPowers: parsePowerList(record, 'optionalpowers'),
-      source: sourceOf(record),
-    },
+    category: String(record.category ?? '').trim() || 'Metahuman',
+    attributes: parseAttributes(record),
+    ...sharedTemplateFields(record),
+    source: importSourceOf(record),
   };
 }
 
 /**
  * @param {Record<string, unknown>} variant
  * @param {Record<string, unknown>} parent
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {ImportMetatypeData}
  */
-export function mapMetavariant(variant, parent) {
-  return mergeVariantOverBase(variant, parent, mapMetatype, {
+export function toImportMetavariant(variant, parent) {
+  return mergeVariantOverBase(variant, parent, toImportMetatype, {
     unnamedFallback: 'Unnamed Metavariant',
     baseNameField: 'baseMetatype',
   });
+}
+
+/**
+ * @param {string} value
+ * @returns {boolean}
+ */
+function isForceFormula(value) {
+  return /F/i.test(value);
 }
 
 /**
@@ -85,126 +89,103 @@ export function mapMetavariant(variant, parent) {
  * @returns {Record<string, { value: number, formula: string }>}
  */
 function parseCritterAttributes(record, forceBased) {
-  /** @type {Record<string, { value: number, formula: string }>} */
-  const attrs = {};
-  for (const [prefix, key] of ATTRIBUTE_MAP) {
-    const raw = String(record[`${prefix}min`] ?? '').trim();
-    if (forceBased && isForceFormula(raw)) {
-      attrs[key] = { value: 0, formula: raw };
-    } else {
-      attrs[key] = { value: parseNumber(raw, 0), formula: '' };
-    }
-  }
-  return attrs;
+  return Object.fromEntries(
+    ATTRIBUTE_MAP.map(([prefix, key]) => {
+      const raw = String(record[`${prefix}min`] ?? '').trim();
+      return [
+        key,
+        forceBased && isForceFormula(raw)
+          ? { value: 0, formula: raw }
+          : { value: parseNumber(raw, 0), formula: '' },
+      ];
+    })
+  );
 }
 
 /**
  * @param {Record<string, unknown>} record
  * @param {boolean} forceBased
- * @returns {Array<{ name: string, rating: number, ratingFormula: string, spec: string }>}
+ * @returns {ImportCritterSkill[]}
  */
 function parseSkills(record, forceBased) {
-  const raw = record.skills;
-  if (!raw || typeof raw !== 'object') return [];
-
-  /** @type {unknown[]} */
-  let list;
-  if (Array.isArray(raw)) {
-    list = raw;
-  } else {
-    const container = /** @type {Record<string, unknown>} */ (raw);
-    list = ['skill', 'group'].flatMap((key) => {
-      const value = container[key];
-      if (value === undefined || value === null) return [];
-      return Array.isArray(value) ? value : [value];
-    });
-  }
-
   const entries = [];
-  for (const entry of list) {
+  for (const entry of asList(record.skills, 'skill', 'group')) {
     const el =
-      typeof entry === 'object' && entry !== null
-        ? /** @type {Record<string, unknown>} */ (entry)
+      typeof entry === 'object'
+        ? /** @type {Record<string, unknown> | null} */ (entry)
         : null;
     const name = String(el ? (el['#text'] ?? '') : (entry ?? '')).trim();
     if (!name) continue;
-    const rawRating = el ? String(el.rating ?? '0') : '0';
-    const spec = el ? String(el.spec ?? '').trim() : '';
-
-    if (forceBased && isForceFormula(rawRating)) {
-      entries.push({ name, rating: 0, ratingFormula: rawRating, spec });
-    } else {
-      entries.push({
-        name,
-        rating: parseNumber(rawRating, 0),
-        ratingFormula: '',
-        spec,
-      });
-    }
+    const rawRating = String(el?.rating ?? '0');
+    const specialization = String(el?.spec ?? '').trim();
+    const formula = forceBased && isForceFormula(rawRating);
+    entries.push({
+      name,
+      rating: formula ? 0 : parseNumber(rawRating, 0),
+      ratingFormula: formula ? rawRating : '',
+      specialization,
+    });
   }
   return entries;
 }
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {ImportCritterData}
  */
-export function mapCritter(record) {
+export function toImportCritter(record) {
   const category = String(record.category ?? '').trim();
-  const forceBased =
-    FORCE_SPIRIT_CATEGORIES.has(category) ||
-    FORCE_SPRITE_CATEGORIES.has(category);
   const actorType = critterActorType(category);
-  const { reach, armorBallistic, armorImpact } = parseBonus(record);
+  const forceBased = actorType !== 'npc';
 
   return {
+    itemType: 'critter',
     name: mappedName(record, 'Unnamed Critter'),
-    type: 'CritterTemplate',
-    system: {
-      category,
-      forceBased,
-      actorType,
-      bp: parseNumber(record.bp, 0),
-      baseTemplate: '',
-      attributes: parseCritterAttributes(record, forceBased),
-      movement: String(record.movement ?? '').trim(),
-      qualities: parseQualities(record),
-      reach,
-      armorBallistic,
-      armorImpact,
-      powers: parsePowerList(record, 'powers'),
-      optionalPowers: parsePowerList(record, 'optionalpowers'),
-      complexForms: parsePowerList(record, 'complexforms'),
-      optionalComplexForms: parsePowerList(record, 'optionalcomplexforms'),
-      skills: parseSkills(record, forceBased),
-      source: sourceOf(record),
-    },
+    category,
+    actorType,
+    attributes: parseCritterAttributes(record, forceBased),
+    ...sharedTemplateFields(record),
+    complexForms: parsePowerList(record, 'complexforms', 'complexform'),
+    optionalComplexForms: parsePowerList(
+      record,
+      'optionalcomplexforms',
+      'complexform'
+    ),
+    skills: parseSkills(record, forceBased),
+    source: importSourceOf(record),
   };
 }
 
 /**
  * @param {Record<string, unknown>} variant
  * @param {Record<string, unknown>} parent
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {ImportCritterData}
  */
-export function mapCritterVariant(variant, parent) {
-  return mergeVariantOverBase(variant, parent, mapCritter, {
+export function toImportCritterVariant(variant, parent) {
+  return mergeVariantOverBase(variant, parent, toImportCritter, {
     unnamedFallback: 'Unnamed Variant',
     baseNameField: 'baseTemplate',
     extraFields: (variantRecord, base) => {
-      const forceBased = base.system.forceBased;
-      const variantCFs = parsePowerList(variantRecord, 'complexforms');
+      const variantCFs = parsePowerList(
+        variantRecord,
+        'complexforms',
+        'complexform'
+      );
       const variantOptCFs = parsePowerList(
         variantRecord,
-        'optionalcomplexforms'
+        'optionalcomplexforms',
+        'complexform'
       );
-      const variantSkills = parseSkills(variantRecord, forceBased);
+      const variantSkills = parseSkills(
+        variantRecord,
+        base.actorType !== 'npc'
+      );
       return {
-        complexForms: variantCFs.length ? variantCFs : base.system.complexForms,
+        complexForms: variantCFs.length ? variantCFs : base.complexForms,
         optionalComplexForms: variantOptCFs.length
           ? variantOptCFs
-          : base.system.optionalComplexForms,
-        skills: variantSkills.length ? variantSkills : base.system.skills,
+          : base.optionalComplexForms,
+        skills: variantSkills.length ? variantSkills : base.skills,
       };
     },
   });

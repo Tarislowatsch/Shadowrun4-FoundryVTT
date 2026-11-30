@@ -1,24 +1,23 @@
 import {
-  mapArmor,
-  mapBioware,
-  mapCritter,
-  mapCritterVariant,
-  mapCyberware,
-  mapGear,
-  mapMod,
-  mapMentor,
-  mapMetatype,
-  mapMetavariant,
-  mapPower,
-  mapProgram,
-  mapQuality,
-  mapSkill,
-  mapSpell,
-  mapWeapon,
-  mapWeaponMod,
+  toImportArmor,
+  toImportCritter,
+  toImportCritterVariant,
+  toImportGear,
+  toImportImplant,
+  toImportMentor,
+  toImportMetatype,
+  toImportMetavariant,
+  toImportMod,
+  toImportPower,
+  toImportProgram,
+  toImportQuality,
+  toImportSkill,
+  toImportSpell,
+  toImportWeapon,
+  toImportWeaponMod,
   modKind,
   isAmmunition,
-  isAmmoAccessory,
+  nonLoadableAmmunitionSubcategory,
   isCommlink,
   isParagonRecord,
 } from '../mappers/index.js';
@@ -59,17 +58,16 @@ function parentCategoryOr(fallback) {
 /**
  * @typedef {object} TagConfig
  * @property {string} xmlTag
- * @property {(record: Record<string, unknown>) => { name: string, type: string, system: object }} map
+ * @property {(record: Record<string, unknown>) => object} toImport
  * @property {(record: Record<string, unknown>) => string} typeLabel
  * @property {(record: Record<string, unknown>) => string} subcategory
- * @property {string} [parentFolder]
  */
 
 /** @type {TagConfig[]} */
 export const TAG_CONFIGS = [
   {
     xmlTag: 'weapon',
-    map: mapWeapon,
+    toImport: toImportWeapon,
     typeLabel: (record) =>
       isMelee(record) ? 'Melee Weapons' : 'Ranged Weapons',
     subcategory: (record) =>
@@ -78,13 +76,13 @@ export const TAG_CONFIGS = [
   },
   {
     xmlTag: 'armor',
-    map: mapArmor,
+    toImport: toImportArmor,
     typeLabel: () => 'Armor',
     subcategory: categoryOr('Armor'),
   },
   {
     xmlTag: 'gear',
-    map: mapGear,
+    toImport: (record) => toImportGear(record),
     typeLabel: (record) =>
       isAmmunition(record)
         ? 'Ammunition'
@@ -96,87 +94,87 @@ export const TAG_CONFIGS = [
         ? 'Ammunition'
         : isCommlink(record)
           ? 'Commlink'
-          : isAmmoAccessory(record)
-            ? 'Ammo Accessories'
-            : String(record.category ?? '').trim() || 'Gear',
+          : nonLoadableAmmunitionSubcategory(record) ||
+            String(record.category ?? '').trim() ||
+            'Gear',
   },
   {
     xmlTag: 'accessory',
-    map: mapWeaponMod,
+    toImport: toImportWeaponMod,
     typeLabel: () => 'Weapon Mods',
     subcategory: () => 'Weapon Accessories',
   },
   {
     xmlTag: 'mod',
-    map: mapMod,
+    toImport: toImportMod,
     typeLabel: (record) => MOD_TYPE_LABEL[modKind(record)],
     subcategory: (record) =>
       String(record.category ?? '').trim() || MOD_TYPE_LABEL[modKind(record)],
   },
   {
     xmlTag: 'cyberware',
-    map: mapCyberware,
+    toImport: (record) => toImportImplant(record, 'CYBERWARE'),
     typeLabel: () => 'Cyberware',
     subcategory: categoryOr('Cyberware'),
   },
   {
     xmlTag: 'bioware',
-    map: mapBioware,
+    toImport: (record) => toImportImplant(record, 'BIOWARE'),
     typeLabel: () => 'Bioware',
     subcategory: categoryOr('Bioware'),
   },
   {
     xmlTag: 'spell',
-    map: mapSpell,
+    toImport: toImportSpell,
     typeLabel: () => 'Spells',
     subcategory: categoryOr('Spells'),
   },
   {
     xmlTag: 'power',
-    map: mapPower,
+    toImport: toImportPower,
     typeLabel: () => 'Adept Powers',
     subcategory: categoryOr('Adept Powers'),
   },
   {
     xmlTag: 'program',
-    map: mapProgram,
+    toImport: toImportProgram,
     typeLabel: () => 'Programs',
     subcategory: categoryOr('Programs'),
   },
   {
     xmlTag: 'quality',
-    map: mapQuality,
+    toImport: toImportQuality,
     typeLabel: () => 'Qualities',
     subcategory: categoryOr('Qualities'),
   },
   {
     xmlTag: 'mentor',
-    map: mapMentor,
+    toImport: toImportMentor,
     typeLabel: (record) =>
       isParagonRecord(record) ? 'Paragons' : 'Mentor Spirits',
     subcategory: categoryOr('Other'),
   },
   {
     xmlTag: 'skill',
-    map: mapSkill,
+    toImport: toImportSkill,
     typeLabel: () => 'Skills',
     subcategory: categoryOr('Skills'),
   },
   {
     xmlTag: 'metatype',
-    map: (record) =>
+    toImport: (record) =>
       record._parentRecord
-        ? mapMetavariant(record, record._parentRecord)
-        : mapMetatype(record),
+        ? toImportMetavariant(record, record._parentRecord)
+        : toImportMetatype(record),
     typeLabel: () => 'Metatypes',
     subcategory: parentCategoryOr('Metahuman'),
   },
   {
     xmlTag: 'critter',
-    map: (record) =>
+    toImport: (record) =>
       record._parentRecord
-        ? mapCritterVariant(record, record._parentRecord)
-        : mapCritter(record),
+        ? toImportCritterVariant(record, record._parentRecord)
+        : toImportCritter(record),
     typeLabel: () => 'Critters',
     subcategory: parentCategoryOr('Critters'),
   },

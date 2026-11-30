@@ -8,6 +8,8 @@
     <div class="modifier-section">
       <h3>{{localize "sr4.modifiers.defense"}}</h3>
       {{> modifier-field label="sr4.bonus.soakBonus" name="system.modifiers.soakBonus" value=sourceModifiers.soakBonus}}
+      {{> modifier-field label="sr4.bonus.physicalSoakBonus" name="system.modifiers.physicalSoakBonus" value=sourceModifiers.physicalSoakBonus}}
+      {{> modifier-field label="sr4.bonus.stunSoakBonus" name="system.modifiers.stunSoakBonus" value=sourceModifiers.stunSoakBonus}}
       {{> modifier-field label="sr4.bonus.overflowBonus" name="system.modifiers.overflowBonus" value=sourceModifiers.overflowBonus}}
       {{> modifier-field label="sr4.bonus.woundModBonus" name="system.modifiers.woundModBonus" value=sourceModifiers.woundModBonus}}
       {{> modifier-field label="sr4.modifiers.woundModifier" value=system.derivedStats.woundModifier readonly=true}}

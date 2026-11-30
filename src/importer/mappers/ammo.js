@@ -1,10 +1,9 @@
 import {
-  commerceFields,
+  damageTypeFromCode,
   englishOr,
+  importGearBase,
   lower,
-  mappedName,
   parseNumber,
-  sourceOf,
 } from './helpers.js';
 import { XML_CATEGORY_TO_ENUM, dt } from './constants.js';
 
@@ -16,28 +15,26 @@ function parseAmmoDamageType(raw) {
   const str = String(raw ?? '').trim();
   if (!str) return '';
   if (/\(e\)/i.test(str)) return dt.ELECTRICITY;
-  const code = str.replace(/\([^)]*\)/g, '');
-  return /^[sg]/i.test(code) ? dt.STUN : dt.PHYSICAL;
+  const letter = str
+    .replace(/\([^)]*\)/g, '')
+    .match(/^[+-]?\d*\s*([a-z])(?![a-z])/i)?.[1];
+  return letter ? damageTypeFromCode(letter) || dt.PHYSICAL : '';
 }
 
 /**
  * @param {unknown} [raw]
- * @returns {boolean}
+ * @returns {number|null}
  */
-function isGelDamageCode(raw) {
-  const str = String(raw ?? '').trim();
-  if (!str) return false;
-  return /^g/i.test(str.replace(/\([^)]*\)/g, ''));
+function parseDamageReplace(raw) {
+  const match = String(raw ?? '').match(/^\s*(\d+)/);
+  return match ? parseInt(match[1], 10) : null;
 }
 
 /**
  * @param {Record<string, unknown>} record
- * @param {Record<string, unknown>|null} [bonusSource]
  * @returns {boolean}
  */
-export function isGelAmmo(record, bonusSource) {
-  if (isGelDamageCode(bonusSource?.damagereplace || bonusSource?.damagetype))
-    return true;
+export function isGelAmmo(record) {
   return /\bgel\b/i.test(englishOr(record, 'name'));
 }
 
@@ -59,9 +56,7 @@ export function mapWeaponBonus(bonus) {
     damageBonus: parseNumber(bonus.damage, 0),
     apBonus: parseNumber(bonus.ap, 0),
     damageTypeOverride: replaceType || parseAmmoDamageType(bonus.damagetype),
-    damageOverride: bonus.damagereplace
-      ? parseNumber(bonus.damagereplace, 0)
-      : null,
+    damageOverride: parseDamageReplace(bonus.damagereplace),
   };
 }
 
@@ -90,44 +85,57 @@ export function parseFlatWeaponBonus(record) {
   };
 }
 
-const AMMO_ACCESSORY_NAMES = new Set(['spare clip', 'speed loader']);
+/** @type {Record<string, string>} */
+const LOADABLE_PREFIX_TO_WEAPON_CATEGORY = {
+  ammo: '',
+  minigrenade: 'Grenade Launchers',
+  missile: 'Missile Launchers',
+  rocket: 'Missile Launchers',
+  'mortar round': 'Mortar Launchers',
+};
+
+/**
+ * @param {Record<string, unknown>} record
+ * @returns {string}
+ */
+function namePrefix(record) {
+  return lower(englishOr(record, 'name').match(/^([^:]+):/)?.[1]);
+}
 
 /**
  * @param {Record<string, unknown>} record
  * @returns {boolean}
  */
-function isAmmoAccessoryName(record) {
-  return AMMO_ACCESSORY_NAMES.has(lower(record.name));
+function hasAmmunitionCategory(record) {
+  return englishOr(record, 'category').toLowerCase() === 'ammunition';
 }
 
 /**
+ * Chummer only loads entries of the Ammunition category whose English name
+ * starts with Ammo:, Minigrenade:, Missile:, Rocket: or Mortar Round:.
+ *
  * @param {Record<string, unknown>} record
  * @returns {boolean}
  */
 export function isAmmunition(record) {
   if (hasWeaponBonus(record) || parseFlatWeaponBonus(record)) return true;
-  if (englishOr(record, 'category').toLowerCase() !== 'ammunition') {
-    return false;
-  }
-  return !isAmmoAccessoryName(record);
+  return (
+    hasAmmunitionCategory(record) &&
+    Object.hasOwn(LOADABLE_PREFIX_TO_WEAPON_CATEGORY, namePrefix(record))
+  );
 }
 
 /**
- * True for gear excluded from `isAmmunition` solely by name (spare clips,
- * speed loaders) despite carrying the raw "Ammunition" XML category — these
- * must not reuse the literal "Ammunition" subcategory, or grouping.js would
- * compute the same compendium name as the real Ammunition group and collide.
+ * Subcategory for non-loadable gear of the raw "Ammunition" XML category; it
+ * must never be "Ammunition", or grouping.js would compute the same compendium
+ * name as the real Ammunition group and collide.
  *
  * @param {Record<string, unknown>} record
- * @returns {boolean}
+ * @returns {string}
  */
-export function isAmmoAccessory(record) {
-  return (
-    !hasWeaponBonus(record) &&
-    !parseFlatWeaponBonus(record) &&
-    englishOr(record, 'category').toLowerCase() === 'ammunition' &&
-    isAmmoAccessoryName(record)
-  );
+export function nonLoadableAmmunitionSubcategory(record) {
+  if (!hasAmmunitionCategory(record) || isAmmunition(record)) return '';
+  return namePrefix(record) ? 'Explosives & Ordnance' : 'Ammo Accessories';
 }
 
 /**
@@ -138,6 +146,7 @@ export function isAmmoAccessory(record) {
  */
 export function resolveAmmoWeaponCategory(record, weaponCategoryTranslations) {
   const raw = englishOr(record, 'extra');
+  if (!raw) return LOADABLE_PREFIX_TO_WEAPON_CATEGORY[namePrefix(record)] ?? '';
   if (XML_CATEGORY_TO_ENUM[raw]) return raw;
   return weaponCategoryTranslations?.get(raw) ?? raw;
 }
@@ -145,27 +154,24 @@ export function resolveAmmoWeaponCategory(record, weaponCategoryTranslations) {
 /**
  * @param {Record<string, unknown>} record
  * @param {Map<string, string>} [weaponCategoryTranslations]
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-export function mapAmmo(record, weaponCategoryTranslations) {
+export function toImportAmmo(record, weaponCategoryTranslations) {
   const bonusSource = hasWeaponBonus(record)
     ? /** @type {Record<string, unknown>} */ (record.weaponbonus)
     : parseFlatWeaponBonus(record);
   const bonus = bonusSource ? mapWeaponBonus(bonusSource) : EMPTY_WEAPON_BONUS;
   return {
-    name: mappedName(record, 'Unnamed Ammo'),
-    type: 'Ammo',
-    system: {
-      ...commerceFields(record),
-      rating: parseNumber(record.rating, 0),
-      quantity: parseNumber(record.qty, 0),
-      source: sourceOf(record),
-      ...bonus,
-      gelRounds: isGelAmmo(record, bonusSource),
-      category:
-        XML_CATEGORY_TO_ENUM[
-          resolveAmmoWeaponCategory(record, weaponCategoryTranslations)
-        ] ?? '',
+    ...importGearBase(record, 'ammo', 'Unnamed Ammo'),
+    weaponCategory:
+      XML_CATEGORY_TO_ENUM[
+        resolveAmmoWeaponCategory(record, weaponCategoryTranslations)
+      ] ?? '',
+    bonuses: { damage: bonus.damageBonus, ap: bonus.apBonus },
+    damageOverride: {
+      value: bonus.damageOverride,
+      type: bonus.damageTypeOverride,
     },
+    gelRounds: isGelAmmo(record),
   };
 }

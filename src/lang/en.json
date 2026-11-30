@@ -92,7 +92,9 @@
     "bonus": {
       "generalModifier": "General Modifier",
       "overflowBonus": "Overflow Bonus",
+      "physicalSoakBonus": "Soak Bonus (Physical)",
       "soakBonus": "Soak Bonus",
+      "stunSoakBonus": "Soak Bonus (Stun)",
       "woundModBonus": "Wound Mod. Bonus"
     },
     "cancel": "Cancel",
@@ -297,6 +299,9 @@
       "noFoci": "No foci"
     },
     "implant": {
+      "adapsin": "Adapsin",
+      "adapsinHint": "Implanted after an Adapsin treatment: Essence cost −10 % on top of the grade (Augmentation p. 90).",
+      "addOption": "Add Option",
       "biocompatibility": {
         "label": "Biocompatibility",
         "none": "None"
@@ -308,6 +313,7 @@
       "essenceLoss": "Total Essence Loss",
       "grade": {
         "alpha": "Alpha",
+        "alphaSecondHand": "Alpha (Second-Hand)",
         "beta": "Beta",
         "delta": "Delta",
         "secondHand": "Second-Hand",
@@ -353,7 +359,7 @@
       "equipped": "Equipped",
       "essence": "Essence",
       "essenceActual": "Actual Essence",
-      "essenceActualHint": "Reflects the grade modifier only. Character qualities (Biocompatibility, Sensitive System) are applied on the character sheet.",
+      "essenceActualHint": "Reflects the grade and Adapsin only. Character qualities (Biocompatibility, Sensitive System) are applied on the character sheet.",
       "grade": "Grade",
       "legality": "Legality",
       "name": "Name",

@@ -163,10 +163,27 @@ describe('resolveDronePool full table', () => {
   it('reports pool parts with labels and values', () => {
     const { parts } = resolveDronePool(vehicle, rigger, 'jumped', 'attack');
     expect(parts).toEqual([
-      { label: 'sr4.vehicle.sensor', value: 4 },
-      { label: 'sr4.skills.gunnery', value: 4 },
-      { label: 'sr4.matrix.controlRigBonus', value: 2 },
+      { key: 'sensor', label: 'sr4.vehicle.sensor', value: 4 },
+      { key: 'riggerSkill', label: 'sr4.skills.gunnery', value: 4 },
+      { key: 'controlRig', label: 'sr4.matrix.controlRigBonus', value: 2 },
     ]);
+  });
+
+  it.each([
+    ['autonomous', 'attack', rigger, ['pilot', 'autosoft']],
+    ['jumped', 'initiative', rigger, ['riggerInitiative', 'controlRig']],
+    ['remote', 'initiative', null, ['riggerInitiative']],
+    ['remote', 'maneuvering', null, ['command', 'riggerSkill']],
+    [
+      'jumped',
+      'maneuvering',
+      rigger,
+      ['response', 'riggerSkill', 'controlRig'],
+    ],
+    ['remote', 'attack', null, ['command', 'riggerSkill']],
+  ])('keys the parts of a %s %s pool', (mode, action, by, keys) => {
+    const { parts } = resolveDronePool(vehicle, by, mode, action);
+    expect(parts.map((p) => p.key)).toEqual(keys);
   });
 });
 
@@ -200,6 +217,7 @@ describe('resolveDronePool jumped-in Control Rig / Hot Sim bonuses', () => {
       'attack'
     );
     expect(parts).toContainEqual({
+      key: 'hotSim',
       label: 'sr4.matrix.hotSimBonus',
       value: 2,
     });
@@ -287,7 +305,11 @@ describe('resolveDronePool fallbacks', () => {
       { skillOverride: 'pilotaircraft' }
     );
     expect(pool).toBe(5);
-    expect(parts[1]).toEqual({ label: 'sr4.skills.pilotaircraft', value: 2 });
+    expect(parts[1]).toEqual({
+      key: 'riggerSkill',
+      label: 'sr4.skills.pilotaircraft',
+      value: 2,
+    });
   });
 
   it('never returns a negative pool', () => {
@@ -419,7 +441,11 @@ describe('resolveDronePool with custom lookup', () => {
       }
     );
     expect(pool).toBe(11);
-    expect(parts[1]).toEqual({ label: 'sr4.skills.heavyweapons', value: 5 });
+    expect(parts[1]).toEqual({
+      key: 'riggerSkill',
+      label: 'sr4.skills.heavyweapons',
+      value: 5,
+    });
   });
 
   it('matches a configured command program name', () => {
@@ -453,7 +479,7 @@ describe('resolveDronePool with custom lookup', () => {
         lookup: { ...DEFAULT_RIGGER_LOOKUP, commandProgram: 'Befehl' },
       }
     );
-    expect(parts[0]).toEqual({ label: 'Befehl', value: 0 });
+    expect(parts[0]).toEqual({ key: 'command', label: 'Befehl', value: 0 });
     expect(warnings).toContain('sr4.vehicle.noCommandProgram');
   });
 });
@@ -467,7 +493,7 @@ describe('buildRiggerSkillOptions by category', () => {
       system: {
         rating: 3,
         label: 'sr4.skills.fahrzeugkunst',
-        category: 'vehicle',
+        category: 'VEHICLE',
       },
     });
     const options = buildRiggerSkillOptions(custom, DroneActions.MANEUVERING);

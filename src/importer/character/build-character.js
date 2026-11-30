@@ -1,97 +1,148 @@
+import { buildLinkedActorSources } from './build-linked-actors.js';
 import {
-  isAmmunition,
-  mapBioware,
-  mapCharacterMetatype,
-  mapCharacterSkill,
-  mapCharacterSystem,
-  mapCyberware,
-  mapGear,
-  mapArmor,
-  mapMentor,
-  mapPower,
-  mapProgram,
-  mapQuality,
-  mapSpell,
-  mapWeapon,
-  mapWeaponMod,
+  toImportArmor,
+  toImportArmorMod,
+  toImportCharacter,
+  toImportCharacterMetatype,
+  toImportCharacterSkill,
+  toImportGear,
+  toImportImplant,
+  toImportMentor,
+  toImportPower,
+  toImportProgram,
+  toImportQuality,
+  toImportSpell,
+  toImportWeapon,
+  toImportWeaponMod,
   isTrue,
-  normalizeSkillName,
   resolveEssenceModifiers,
   translateSkillNameToEnglish,
 } from '../mappers/index.js';
-import { visionFromNames } from '@models/shared/visibility-rules.js';
+import { visionFromNames } from './vision-from-names.js';
+import { recordGuid } from './record-guid.js';
 
 /**
- * @type {Record<string, (record: Record<string, unknown>) => { name: string, type: string, system: object }>}
+ * @typedef {Record<string, unknown>} ImportRecord
+ * @typedef {Record<string, any>} ImportEntry
  */
-const COLLECTION_MAPPERS = {
-  weapon: mapWeapon,
-  armor: mapArmor,
-  gear: mapGear,
-  spell: mapSpell,
-  quality: mapQuality,
-  power: mapPower,
-  cyberware: (record, _translations, essenceModifiers) =>
-    String(record.improvementsource ?? '').toLowerCase() === 'bioware'
-      ? mapBioware(record, _translations, essenceModifiers)
-      : mapCyberware(record, _translations, essenceModifiers),
-  bioware: mapBioware,
-  program: mapProgram,
-  mentorspirit: mapMentor,
-};
+
+/**
+ * @typedef {object} CollectionContext
+ * @property {Map<string, string>} weaponCategoryTranslations
+ */
+
+const NO_WEAPON_GUID = /^[0-]*$/;
+
+/**
+ * @param {ImportRecord} record
+ * @returns {'CYBERWARE'|'BIOWARE'}
+ */
+function implantTypeOf(record) {
+  return String(record.improvementsource ?? '').toLowerCase() === 'bioware'
+    ? 'BIOWARE'
+    : 'CYBERWARE';
+}
+
+/**
+ * @param {ImportRecord} record
+ * @returns {string[]}
+ */
+function visionModesOf(record) {
+  const vision = visionFromNames([
+    String(record.name ?? ''),
+    String(record.name_english ?? ''),
+  ]);
+  return Object.keys(vision).filter((mode) => vision[mode]);
+}
+
+/**
+ * @param {ImportEntry} entry
+ * @param {ImportRecord} record
+ * @returns {ImportEntry}
+ */
+function withVision(entry, record) {
+  const vision = visionModesOf(record);
+  return vision.length ? { ...entry, vision } : entry;
+}
+
+/**
+ * @type {Array<[string, (record: ImportRecord, context: CollectionContext) => ImportEntry]>}
+ */
+const COLLECTIONS = [
+  ['weapon', (record) => ({ ...toImportWeapon(record), builtInMods: [] })],
+  ['armor', (record) => toImportArmor(record)],
+  [
+    'gear',
+    (record, { weaponCategoryTranslations }) =>
+      toImportGear(record, weaponCategoryTranslations),
+  ],
+  ['spell', (record) => toImportSpell(record)],
+  ['quality', (record) => toImportQuality(record)],
+  ['power', (record) => toImportPower(record)],
+  [
+    'cyberware',
+    (record) =>
+      withVision(
+        toImportImplant(record, implantTypeOf(record), { strictEssence: true }),
+        record
+      ),
+  ],
+  [
+    'bioware',
+    (record) => toImportImplant(record, 'BIOWARE', { strictEssence: true }),
+  ],
+  ['program', (record) => toImportProgram(record)],
+  ['mentorspirit', (record) => toImportMentor(record)],
+];
 
 /**
  * @type {RegExp}
  */
 const MENTOR_QUALITY_NAME =
-  /^(Mentor Spirit|Schutzpatron|Paragon)\s*\((.+)\)$/i;
+  /^(Mentor Spirit|Schutzpatron|Paragon)\s*(?:\((.+)\))?$/i;
+
+/**
+ * @param {ImportRecord} record
+ * @returns {{ name: string, isParagon: boolean } | null}
+ */
+function mentorFromQuality(record) {
+  const match = String(record.name ?? '')
+    .trim()
+    .match(MENTOR_QUALITY_NAME);
+  if (!match) return null;
+  const name = (match[2] ?? String(record.extra ?? '')).trim();
+  return name ? { name, isParagon: /paragon/i.test(match[1]) } : null;
+}
 
 /**
  * @param {import('./parse-character.js').ParsedCharacter} parsed
- * @param {Array<{ name: string, type: string, system: object }>} mappedItems
- * @returns {{ name: string, type: string, system: object, effects: object[] } | null}
+ * @returns {ImportEntry | null}
  */
-function buildFallbackMentorItem(parsed, mappedItems) {
-  if (mappedItems.some((i) => i.type === 'Mentor')) return null;
-
-  /** @param {string} name @param {string} category */
-  const minimalMentor = (name, category) => ({
-    name,
-    type: 'Mentor',
-    system: {
-      category,
-      advantage: '',
-      disadvantage: '',
-      choices: [],
-      selectedChoices: {},
-      source: '',
-    },
-    effects: [],
-  });
+function fallbackMentorEntry(parsed) {
+  if (parsed.items?.mentorspirit?.length) return null;
 
   const leaf = parsed.character?.mentorspirit;
   const leafName =
     typeof leaf === 'string'
       ? leaf.trim()
       : String(leaf?.['#text'] ?? '').trim();
-  if (leafName) return minimalMentor(leafName, 'Other');
-
-  const qualityMatch = mappedItems
-    .filter((i) => i.type === 'Quality')
-    .map((i) => i.name.match(MENTOR_QUALITY_NAME))
-    .find(Boolean);
-  if (qualityMatch) {
-    return minimalMentor(
-      qualityMatch[2],
-      /paragon/i.test(qualityMatch[1]) ? 'Resonance' : 'Other'
-    );
+  if (leafName) {
+    return { itemType: 'mentor', name: leafName, category: 'Other' };
   }
 
-  return null;
+  const fromQuality = (parsed.items?.quality ?? [])
+    .map(mentorFromQuality)
+    .find(Boolean);
+  if (!fromQuality) return null;
+  return {
+    itemType: 'mentor',
+    name: fromQuality.name,
+    category: fromQuality.isParagon ? 'Resonance' : 'Other',
+  };
 }
 
 /**
- * @param {Record<string, Array<Record<string, unknown>>>} [parsedItems]
+ * @param {Record<string, Array<ImportRecord>>} [parsedItems]
  * @returns {Map<string, string>}
  */
 function buildWeaponCategoryTranslations(parsedItems) {
@@ -107,207 +158,186 @@ function buildWeaponCategoryTranslations(parsedItems) {
 
 /**
  * @param {Array<Record<string, any>>} skills
- * @returns {Map<string, { localizedName?: string, rating: number, specialization: string }>}
+ * @returns {ImportEntry[]}
  */
-function buildSkillRatingMap(skills) {
-  /** @type {Map<string, { localizedName?: string, rating: number, specialization: string }>} */
-  const map = new Map();
-  for (const skill of skills) {
-    if (isTrue(skill.knowledge)) continue;
-    const rating = parseInt(String(skill.rating ?? '0'), 10) || 0;
-    const specialization = String(skill.spec ?? '').trim();
-    if (rating <= 0 && !specialization) continue;
-    const name = String(skill.name ?? '').trim();
-    if (!name) continue;
-    const englishName = translateSkillNameToEnglish(name);
-    const key = normalizeSkillName(englishName ?? name);
-    map.set(key, {
-      localizedName: englishName ? name : undefined,
-      rating,
-      specialization,
-    });
-  }
-  return map;
-}
-
-/**
- * @param {Array<{ name: string, type: string, system: object }>} canonicalSkills
- * @param {Map<string, { localizedName?: string, rating: number, specialization: string }>} ratings
- * @returns {Array<object>}
- */
-function mergeSkillRatings(canonicalSkills, ratings) {
-  return canonicalSkills.map((skill) => {
-    const override = ratings.get(normalizeSkillName(skill.name));
-    if (!override) return skill;
-    return {
-      ...skill,
-      ...(override.localizedName ? { name: override.localizedName } : {}),
-      system: {
-        ...skill.system,
-        rating: override.rating,
-        ...(override.specialization
-          ? { specialization: override.specialization }
-          : {}),
-      },
+function skillEntries(skills) {
+  return skills.flatMap((record) => {
+    const guid = recordGuid(record).trim();
+    const entry = {
+      ...toImportCharacterSkill(record),
+      ...(guid ? { key: guid } : {}),
     };
+    if (isTrue(record.knowledge)) return [entry];
+    const name = String(record.name ?? '').trim();
+    if (!name || (entry.rating <= 0 && !entry.specialization)) return [];
+    const canonicalName = translateSkillNameToEnglish(name);
+    return [{ ...entry, ...(canonicalName ? { canonicalName } : {}) }];
   });
 }
 
 /**
- * @typedef {object} AmmoLink
- * @property {string} weaponName
- * @property {string} ammoName
- * @property {number} currentAmmo
+ * @param {ImportRecord} record
+ * @returns {ImportRecord[]}
  */
-
-/**
- * @param {Record<string, Array<Record<string, unknown>>>} [parsedItems]
- * @returns {Map<string, string>}
- */
-function buildGearGuidToName(parsedItems) {
-  /** @type {Map<string, string>} */
-  const map = new Map();
-  for (const record of parsedItems?.gear ?? []) {
-    const guid = String(record.guid ?? '');
-    const name = String(record.name ?? '');
-    if (guid && name && isAmmunition(record)) map.set(guid, name);
-  }
-  return map;
+function cyberwareOptions(record) {
+  const children = /** @type {ImportRecord[]} */ (record._children ?? []);
+  return children.filter((child) =>
+    NO_WEAPON_GUID.test(String(child.weaponguid ?? ''))
+  );
 }
 
 /**
- * @param {Record<string, Array<Record<string, unknown>>>} [parsedItems]
- * @param {Map<string, string>} gearGuidToName
- * @returns {AmmoLink[]}
+ * @param {string} field
+ * @returns {(record: ImportRecord) => ImportRecord[]}
  */
-function buildAmmoLinks(parsedItems, gearGuidToName) {
-  /** @type {AmmoLink[]} */
-  const links = [];
-  for (const record of parsedItems?.weapon ?? []) {
-    const clips =
-      /** @type {Array<{gearGuid: string, count: number}>|undefined} */ (
-        record._clips
-      );
-    if (!clips?.length) continue;
-    for (const clip of clips) {
-      const ammoName = gearGuidToName.get(clip.gearGuid);
-      if (ammoName) {
-        links.push({
-          weaponName: String(record.name ?? ''),
-          ammoName,
-          currentAmmo: clip.count,
-        });
-        break;
+function recordList(field) {
+  return (record) => /** @type {ImportRecord[]} */ (record[field] ?? []);
+}
+
+/**
+ * @param {ImportRecord} mod
+ * @returns {boolean}
+ */
+function isEquipped(mod) {
+  return String(mod.equipped).toLowerCase() !== 'false';
+}
+
+/**
+ * @param {ImportRecord} mod
+ * @returns {ImportEntry}
+ */
+function weaponModEntry(mod) {
+  return toImportWeaponMod(
+    mod.slots === undefined ? { ...mod, slots: '0' } : mod
+  );
+}
+
+/**
+ * @param {ImportRecord} child
+ * @returns {ImportEntry}
+ */
+function implantOptionEntry(child) {
+  return withVision(
+    toImportImplant({ ...child, ess: '0' }, implantTypeOf(child)),
+    child
+  );
+}
+
+/**
+ * @type {Array<{ tag: string, modsOf: (record: ImportRecord) => ImportRecord[], toEntry: (mod: ImportRecord) => ImportEntry, isInstalled: (mod: ImportRecord) => boolean }>}
+ */
+const ATTACHMENTS = [
+  {
+    tag: 'cyberware',
+    modsOf: cyberwareOptions,
+    toEntry: implantOptionEntry,
+    isInstalled: () => true,
+  },
+  {
+    tag: 'weapon',
+    modsOf: recordList('_weaponMods'),
+    toEntry: weaponModEntry,
+    isInstalled: () => true,
+  },
+  {
+    tag: 'armor',
+    modsOf: recordList('_armorMods'),
+    toEntry: (mod) => toImportArmorMod(mod),
+    isInstalled: isEquipped,
+  },
+];
+
+/**
+ * @param {string} tag
+ * @param {number} index
+ * @returns {string}
+ */
+function positionOf(tag, index) {
+  return `${tag}#${index}`;
+}
+
+/**
+ * @param {Record<string, Array<ImportRecord>>} [parsedItems]
+ * @returns {Map<string, { key: string } | { ref: string }>}
+ */
+function itemReferences(parsedItems) {
+  /** @type {Map<string, { key: string } | { ref: string }>} */
+  const references = new Map();
+  const hasAttachments = (tag, record) =>
+    ATTACHMENTS.some((a) => a.tag === tag && a.modsOf(record).length);
+  const tags = new Set([
+    ...COLLECTIONS.map(([tag]) => tag),
+    ...ATTACHMENTS.map(({ tag }) => tag),
+  ]);
+  for (const tag of tags) {
+    for (const [index, record] of (parsedItems?.[tag] ?? []).entries()) {
+      const position = positionOf(tag, index);
+      const guid = recordGuid(record).trim();
+      if (guid) references.set(position, { key: guid });
+      else if (hasAttachments(tag, record)) {
+        references.set(position, { ref: position });
       }
     }
   }
-  return links;
+  return references;
 }
 
 /**
- * @typedef {object} WeaponModLink
- * @property {string} weaponName
- * @property {string} modName
+ * @param {{ key: string } | { ref: string }} reference
+ * @returns {string}
  */
-
-/**
- * @param {Record<string, Array<Record<string, unknown>>>} [parsedItems]
- * @returns {{ modItems: Array<object>, modLinks: WeaponModLink[] }}
- */
-function buildWeaponModItems(parsedItems) {
-  /** @type {Array<object>} */
-  const modItems = [];
-  /** @type {WeaponModLink[]} */
-  const modLinks = [];
-
-  for (const record of parsedItems?.weapon ?? []) {
-    const mods = /** @type {Array<Record<string, unknown>>|undefined} */ (
-      record._weaponMods
-    );
-    if (!mods?.length) continue;
-    const weaponName = String(record.name ?? '');
-    for (const mod of mods) {
-      const normalized = { ...mod };
-      if (normalized.slots === undefined) normalized.slots = '0';
-      const modItem = mapWeaponMod(normalized);
-      modItems.push(modItem);
-      modLinks.push({ weaponName, modName: modItem.name });
-    }
-  }
-  return { modItems, modLinks };
-}
-
-/**
- * @param {Record<string, Array<Record<string, unknown>>> | undefined} parsedItems
- * @returns {Record<string, boolean>}
- */
-export function buildCyberwareVision(parsedItems) {
-  const names = (parsedItems?.cyberware ?? []).flatMap((record) => [
-    String(record.name ?? ''),
-    String(record.name_english ?? ''),
-    .../** @type {string[]} */ (record._childNames ?? []),
-  ]);
-  return visionFromNames(names);
+function referenceTarget(reference) {
+  return 'key' in reference ? reference.key : reference.ref;
 }
 
 /**
  * @param {import('./parse-character.js').ParsedCharacter} parsed
- * @param {Array<{ name: string, type: string, system: object }>} canonicalSkills
- * @param {{ metatypeTemplate?: object | null }} [options]
- * @returns {{ name: string, type: 'character', img: string|null, system: object, items: Array<object>, ammoLinks: AmmoLink[], weaponModLinks: WeaponModLink[] }}
+ * @returns {ImportEntry}
  */
-export function buildActorData(
-  parsed,
-  canonicalSkills,
-  { metatypeTemplate = null } = {}
-) {
+export function buildImportCharacter(parsed) {
   const essenceModifiers = resolveEssenceModifiers(parsed.items?.quality);
-  const { name, img, system } = mapCharacterSystem(
-    parsed.character,
-    essenceModifiers
+  const context = {
+    weaponCategoryTranslations: buildWeaponCategoryTranslations(parsed.items),
+  };
+  const references = itemReferences(parsed.items);
+
+  const collectionEntries = COLLECTIONS.flatMap(([tag, toEntry]) =>
+    (parsed.items?.[tag] ?? []).map((record, index) => ({
+      ...toEntry(record, context),
+      ...references.get(positionOf(tag, index)),
+    }))
   );
 
-  const weaponCategoryTranslations = buildWeaponCategoryTranslations(
-    parsed.items
+  const attachmentEntries = ATTACHMENTS.flatMap(
+    ({ tag, modsOf, toEntry, isInstalled }) =>
+      (parsed.items?.[tag] ?? []).flatMap((record, index) =>
+        modsOf(record).map((mod) => ({
+          ...toEntry(mod),
+          ...(recordGuid(mod) ? { key: recordGuid(mod) } : {}),
+          attachedTo: referenceTarget(
+            /** @type {{ key: string } | { ref: string }} */ (
+              references.get(positionOf(tag, index))
+            )
+          ),
+          installed: isInstalled(mod),
+        }))
+      )
   );
 
-  /** @type {Array<object>} */
-  const items = [];
-  for (const [tag, mapper] of Object.entries(COLLECTION_MAPPERS)) {
-    for (const record of parsed.items?.[tag] ?? []) {
-      items.push(mapper(record, weaponCategoryTranslations, essenceModifiers));
-    }
-  }
-
-  const ratings = buildSkillRatingMap(parsed.skills ?? []);
-  const activeSkills = mergeSkillRatings(canonicalSkills ?? [], ratings);
-  const knowledgeSkills = (parsed.skills ?? [])
-    .filter((s) => isTrue(s.knowledge))
-    .map(mapCharacterSkill);
-
-  const metatypeItem = mapCharacterMetatype(parsed.character, metatypeTemplate);
-  const fallbackMentorItem = buildFallbackMentorItem(parsed, items);
-
-  const gearGuidToName = buildGearGuidToName(parsed.items);
-  const ammoLinks = buildAmmoLinks(parsed.items, gearGuidToName);
-  const { modItems, modLinks: weaponModLinks } = buildWeaponModItems(
-    parsed.items
-  );
+  const metatype = parsed.character
+    ? toImportCharacterMetatype(parsed.character)
+    : null;
+  const fallbackMentor = fallbackMentorEntry(parsed);
 
   return {
-    name,
-    type: 'character',
-    img,
-    system: { ...system, vision: buildCyberwareVision(parsed.items) },
+    ...toImportCharacter(parsed.character, essenceModifiers),
     items: [
-      ...(metatypeItem ? [metatypeItem] : []),
-      ...items,
-      ...(fallbackMentorItem ? [fallbackMentorItem] : []),
-      ...modItems,
-      ...activeSkills,
-      ...knowledgeSkills,
+      ...(metatype ? [metatype] : []),
+      ...collectionEntries,
+      ...(fallbackMentor ? [fallbackMentor] : []),
+      ...attachmentEntries,
+      ...skillEntries(parsed.skills ?? []),
     ],
-    ammoLinks,
-    weaponModLinks,
+    linkedActors: buildLinkedActorSources(parsed),
   };
 }

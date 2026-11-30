@@ -349,6 +349,7 @@ export class DefenseFlow {
       standardPool: defaultSoakPool(
         defender,
         effectiveArmor,
+        isPhysical,
         elementResistance
       ),
       openDialog: () =>

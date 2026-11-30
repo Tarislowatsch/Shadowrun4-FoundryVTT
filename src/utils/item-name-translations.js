@@ -3,6 +3,27 @@ import { SR4 } from '@config';
 const DICT_VERSION = 1;
 
 /**
+ * @param {string} name
+ * @returns {string}
+ */
+export function normalizeItemLabel(name) {
+  return String(name ?? '')
+    .trim()
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+/**
+ * @param {{ name: string, system?: { nameEn?: string } }} entry
+ * @returns {string}
+ */
+export function canonicalItemName(entry) {
+  return entry.system?.nameEn || entry.name;
+}
+
+/**
  * @typedef {Record<string, string>} LabelTranslations
  * @typedef {{ label: string, translations: LabelTranslations }} TranslationEntry
  */

@@ -4,6 +4,7 @@ import {
   getAvailableRealms,
   combatantPasses,
 } from '@domains/combat/initiative.js';
+import { switchRealm } from '@domains/combat/realm-switch.js';
 
 const REALM_ICONS = {
   physical: 'fa-person',
@@ -76,17 +77,9 @@ export function createSR4CombatTracker() {
         toggle.addEventListener('click', async (event) => {
           event.preventDefault();
           event.stopPropagation();
-          if (realm === 'matrix' && combatant.actor?.system?.matrix?.jammedBy) {
-            ui?.notifications?.warn(
-              game.i18n.localize('sr4.matrix.cybercombat.jammedBlock')
-            );
-            return;
-          }
+          if (!combatant.actor) return;
           const next = realms[(realms.indexOf(realm) + 1) % realms.length];
-          await combatant.setFlag('shadowrun4e', 'realm', next);
-          if (combatant.initiative !== null) {
-            await this.viewed.rollInitiative([combatant.id]);
-          }
+          await switchRealm(combatant.actor, next, combatant);
         });
       } else {
         toggle.title = realmLabel(realm);

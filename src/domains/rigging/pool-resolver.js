@@ -91,6 +91,23 @@ const FULL_DEFENSE_EXTRA = {
   remote: roleSkill('fullDefenseSkill'),
 };
 
+/** @type {Record<string, string>} */
+const PART_KEYS = {
+  autosoft: 'autosoft',
+  riggerRoleSkill: 'riggerSkill',
+  riggerSkillOverride: 'riggerSkill',
+  command: 'command',
+  riggerInitiative: 'riggerInitiative',
+};
+
+/**
+ * @param {{ kind: string, key?: string }} part
+ * @returns {string}
+ */
+function partKey(part) {
+  return part.kind === 'stat' ? part.key : PART_KEYS[part.kind];
+}
+
 /**
  * @param {object} part
  * @param {import('@documents/index').SR4Actor} vehicle
@@ -177,7 +194,7 @@ function getRiggerSkillPart(rigger, ref) {
  * @param {string} mode
  * @param {string} action
  * @param {{ skillOverride?: string, melee?: boolean, lookup?: Record<string, string> }} [options]
- * @returns {{ pool: number, parts: { label: string, value: number }[], warnings: string[] }}
+ * @returns {{ pool: number, parts: { key: string, label: string, value: number }[], warnings: string[] }}
  */
 export function resolveDronePool(vehicle, rigger, mode, action, options = {}) {
   const lookup = options.lookup ?? getRiggerLookup(vehicle);
@@ -198,13 +215,26 @@ export function resolveDronePool(vehicle, rigger, mode, action, options = {}) {
   }
   if (!specs) return { pool: 0, parts: [], warnings };
 
-  const parts = specs.map((part) =>
-    resolvePart(part, vehicle, rigger, baseAction, options, warnings, lookup)
-  );
+  const parts = specs.map((part) => ({
+    key: partKey(part),
+    ...resolvePart(
+      part,
+      vehicle,
+      rigger,
+      baseAction,
+      options,
+      warnings,
+      lookup
+    ),
+  }));
   if (mode === ControlModes.JUMPED && rigger) {
-    parts.push({ label: 'sr4.matrix.controlRigBonus', value: 2 });
+    parts.push({
+      key: 'controlRig',
+      label: 'sr4.matrix.controlRigBonus',
+      value: 2,
+    });
     if (effectiveSimMode(rigger.system) === SimMode.HOT) {
-      parts.push({ label: 'sr4.matrix.hotSimBonus', value: 2 });
+      parts.push({ key: 'hotSim', label: 'sr4.matrix.hotSimBonus', value: 2 });
     }
   }
   const pool = Math.max(

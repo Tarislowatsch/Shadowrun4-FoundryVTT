@@ -22,6 +22,7 @@
           <th>{{localize 'sr4.weapon.maxAmmo'}}</th>
           <th>{{localize 'sr4.weapon.ammoFeed'}}</th>
           <th>{{localize 'sr4.weapon.category'}}</th>
+          <th>{{localize 'sr4.weapon.ammoCategory'}}</th>
           <th>{{localize 'sr4.weapon.avail'}}</th>
           <th>{{localize 'sr4.weapon.legality'}}</th>
           <th>{{localize 'sr4.weapon.cost'}}</th>
@@ -38,6 +39,7 @@
           {{> stat-cell name="system.damage" value=system.damage}}
           <td>
             <select name="system.damageType">
+              <option value="" {{#unless system.damageType}}selected{{/unless}}>—</option>
               {{selectOptions damagetypes selected=system.damageType localize=true}}
             </select>
           </td>
@@ -47,6 +49,7 @@
           </td>
           <td>
             <select name="system.mode">
+              <option value="" {{#unless system.mode}}selected{{/unless}}>—</option>
               {{selectOptions shootingmodes selected=system.mode localize=true}}
             </select>
           </td>
@@ -59,6 +62,12 @@
             <select name="system.category">
               <option value="" {{#unless system.category}}selected{{/unless}}>—</option>
               {{selectOptions weaponcategories selected=system.category localize=true}}
+            </select>
+          </td>
+          <td>
+            <select name="system.ammoCategory">
+              <option value="" {{#unless system.ammoCategory}}selected{{/unless}}>—</option>
+              {{selectOptions ammocategories selected=system.ammoCategory localize=true}}
             </select>
           </td>
           {{> stat-cell name="system.avail" value=system.avail}}

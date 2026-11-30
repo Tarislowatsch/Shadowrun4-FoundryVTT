@@ -53,3 +53,29 @@ export async function confirmDialog(config) {
     ...config,
   });
 }
+
+/**
+ * @param {{ title: string, hint: string, okLabel: string, options: { value: string, label: string }[] }} config
+ * @returns {Promise<string[] | null>}
+ */
+export async function promptChecklistDialog({ title, hint, okLabel, options }) {
+  const escape = foundry.utils.escapeHTML;
+  const boxes = options
+    .map(
+      ({ value, label }) =>
+        `<label style="display:block"><input type="checkbox" name="selection" value="${escape(value)}"> ${escape(label)}</label>`
+    )
+    .join('');
+  const result = await promptDialog({
+    window: { title },
+    content: `<p>${escape(hint)}</p><fieldset>${boxes}</fieldset>`,
+    ok: {
+      label: okLabel,
+      callback: (_event, button) =>
+        [
+          ...button.form.querySelectorAll('input[name="selection"]:checked'),
+        ].map((input) => input.value),
+    },
+  });
+  return result ?? null;
+}

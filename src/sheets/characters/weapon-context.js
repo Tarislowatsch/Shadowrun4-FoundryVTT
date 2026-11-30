@@ -4,6 +4,7 @@ import {
   Shootingmodes,
   AmmoCategory,
 } from '@models/index';
+import { ammoFitsWeapon } from '@domains/combat/weapons.js';
 import {
   computeRangedWeaponDerived,
   computeMeleeWeaponDerived,
@@ -73,12 +74,7 @@ export function buildWeaponContext(
       displayMode: Shootingmodes[w.system?.mode] ?? w.system?.mode ?? '',
       availableAmmo:
         w.type === 'Ranged Weapon'
-          ? allAmmo.filter(
-              (a) =>
-                !a.system.category ||
-                !w.system?.category ||
-                a.system.category === w.system.category
-            )
+          ? allAmmo.filter((a) => ammoFitsWeapon(a, w))
           : [],
       availableWeaponMods: availableMods,
       installedMods: mods,

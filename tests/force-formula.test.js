@@ -3,6 +3,7 @@ import {
   evaluateForceFormula,
   resolveAttribute,
   isForceFormula,
+  isValidForceFormula,
 } from '@domains/magic/force-formula.js';
 
 describe('isForceFormula', () => {
@@ -51,6 +52,53 @@ describe('evaluateForceFormula', () => {
 
   it('clamps negative results to 0', () => {
     expect(evaluateForceFormula('F-10', 3)).toBe(0);
+  });
+
+  it.each([
+    ['floor(F/2)', 5, 2],
+    ['floor(F/3)', 7, 2],
+    ['FLOOR(F/2)', 4, 2],
+    ['floor(F/2)+floor(F/2)', 5, 4],
+    ['(floor(F/2)+1)*2', 5, 6],
+  ])('evaluates %s at Force %i = %i', (formula, force, expected) => {
+    expect(evaluateForceFormula(formula, force)).toBe(expected);
+  });
+
+  it('evaluates a negative number', () => {
+    expect(evaluateForceFormula('F+-2', 5)).toBe(3);
+  });
+
+  it.each(['F^2', 'F+', 'F/0', '(F+1'])('returns 0 for %s', (formula) => {
+    expect(evaluateForceFormula(formula, 5)).toBe(0);
+  });
+});
+
+describe('isValidForceFormula', () => {
+  it.each(['F', 'F+2', '(F*2)-1', 'F / 2', 'floor(F/2)', 'floor(F/3)+1'])(
+    'accepts %s',
+    (formula) => {
+      expect(isValidForceFormula(formula)).toBe(true);
+    }
+  );
+
+  it.each([
+    '',
+    '3',
+    '6+1D6',
+    'F+',
+    '(F+1',
+    'F+1)',
+    'floor F',
+    'ceil(F/2)',
+    'F^2',
+    'F/0',
+    '1/(F-F)',
+    'F2',
+    '()',
+    undefined,
+    5,
+  ])('rejects %s', (formula) => {
+    expect(isValidForceFormula(formula)).toBe(false);
   });
 });
 

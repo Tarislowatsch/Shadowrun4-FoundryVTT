@@ -4,6 +4,8 @@
  */
 
 import { genericItemSchema, SecondaryAttributes } from '@models/shared';
+import { migrateSpellSystem } from '@models/shared/legacy-system-data.js';
+import { Traditions } from './traditions.js';
 
 /**
  * @enum {string}
@@ -88,39 +90,7 @@ export const SpellDurations = Object.freeze({
   /** @type {string} */ PERMANENT: 'sr4.spell.durations.permanent',
 });
 
-/**
- * @readonly
- * @enum {string}
- */
-export const Traditions = Object.freeze({
-  NONE: '',
-  ABORIGINAL: 'ABORIGINAL',
-  AZTEC: 'AZTEC',
-  BLACK_MAGIC: 'BLACK_MAGIC',
-  BUDDHIST: 'BUDDHIST',
-  CHAOS_MAGIC: 'CHAOS_MAGIC',
-  CHRISTIAN_THEURGY: 'CHRISTIAN_THEURGY',
-  DRUIDIC: 'DRUIDIC',
-  EGYPTIAN: 'EGYPTIAN',
-  GARDNERIAN_WICCA: 'GARDNERIAN_WICCA',
-  GODDESS_WICCA: 'GODDESS_WICCA',
-  HERMETIC: 'HERMETIC',
-  HINDU: 'HINDU',
-  INSECT: 'INSECT',
-  ISLAMIC: 'ISLAMIC',
-  NORSE: 'NORSE',
-  PATH_OF_THE_WHEEL: 'PATH_OF_THE_WHEEL',
-  POISONER: 'POISONER',
-  PSIONIC: 'PSIONIC',
-  QABBALISTIC: 'QABBALISTIC',
-  RASTAFARIAN: 'RASTAFARIAN',
-  SHAMANIC: 'SHAMANIC',
-  SHINTO: 'SHINTO',
-  VOODOO: 'VOODOO',
-  WITCHCRAFT: 'WITCHCRAFT',
-  WUXING: 'WUXING',
-  ZOROASTRIAN: 'ZOROASTRIAN',
-});
+export { Traditions };
 
 /**
  * @readonly
@@ -192,27 +162,7 @@ const fields = foundry.data.fields;
  */
 export class SR4SpellData extends foundry.abstract.TypeDataModel {
   static migrateData(source) {
-    if (source.damageType === undefined && source.damage !== undefined) {
-      source.damageType = source.damage === 'S' ? 'STUN' : 'PHYSICAL';
-    }
-    if (
-      source.combatType === undefined &&
-      typeof source.descriptor === 'string'
-    ) {
-      source.combatType = source.descriptor.toLowerCase().includes('indirect')
-        ? 'INDIRECT'
-        : 'DIRECT';
-    }
-    if (typeof source.range === 'string') {
-      source.range = source.range.toUpperCase();
-    }
-    if (source.range === 'AREA') {
-      source.range = 'LOS';
-      source.area = true;
-    }
-    if (typeof source.category === 'string') {
-      source.category = source.category.toUpperCase();
-    }
+    migrateSpellSystem(source);
     return super.migrateData(source);
   }
 

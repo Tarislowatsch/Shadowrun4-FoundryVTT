@@ -1,6 +1,6 @@
 {
   "type": "module",
-  "version": "1.30.1",
+  "version": "1.31.0",
   "dependencies": {
     "dotenv": "^16.4.7"
   },
@@ -15,8 +15,10 @@
     "@eslint/js": "^9.39.5",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.5",
     "globals": "^14.0.0",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^15.5.0",
     "prettier": "^3.4.2",
@@ -27,7 +29,10 @@
   },
   "scripts": {
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "coverage:gate": "node utility/coverage-gate.mjs",
     "test:mutation": "stryker run",
+    "api:mock": "vitest run tests/api/system-api-mock.test.js tests/api/vocabulary-snapshot.test.js -u -t \"matches the\"",
     "build": "vite build",
     "build:full": "npm run build:db && vite build",
     "watch": "vite build --watch",

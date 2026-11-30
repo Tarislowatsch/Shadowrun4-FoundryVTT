@@ -1,4 +1,9 @@
-import { mappedName, sourceOf, upper } from './helpers.js';
+import {
+  damageTypeFromCode,
+  importSourceOf,
+  mappedName,
+  upper,
+} from './helpers.js';
 
 /** @type {Record<string, string>} */
 const TYPE_MAP = { P: 'PHYSICAL', M: 'MANA' };
@@ -10,9 +15,7 @@ const DURATION_MAP = { I: 'INSTANT', S: 'SUSTAINED', P: 'PERMANENT' };
  * German Chummer exports carry no `_english` fields for spells, and their
  * duration/category letters collide with the English scheme (e.g. "S" means
  * Sofort/Instant in German but Sustained in English) — detect German via the
- * category word and switch both maps together. Category names not in this
- * table but ending in "ZAUBER" (German for "spell") still count as German so
- * the duration map doesn't fall back to the wrong (English) scheme.
+ * category word and switch both maps together.
  * @type {Record<string, string>}
  */
 const DE_CATEGORY_MAP = {
@@ -24,7 +27,24 @@ const DE_CATEGORY_MAP = {
   ILLUSIONSZAUBER: 'ILLUSION',
   MANIPULATIONSZAUBER: 'MANIPULATION',
   GEOMANTIEZAUBER: 'GEOMANCY',
+  'GEOMATISCHES RITUAL': 'GEOMANCY',
+  'GEOMANTISCHES RITUAL': 'GEOMANCY',
 };
+
+/** @type {Record<string, string>} */
+const OTHER_CATEGORY_MAP = {
+  'GEOMANCY RITUAL': 'GEOMANCY',
+  DÉTECTION: 'DETECTION',
+  SANTÉ: 'HEALTH',
+  戦闘: 'COMBAT',
+  探知: 'DETECTION',
+  身体: 'HEALTH',
+  幻影: 'ILLUSION',
+  操作: 'MANIPULATION',
+  地霊術儀式: 'GEOMANCY',
+};
+
+const LIMITED_SUFFIX = /\s*\((?:Limited|begrenzt)\)$/i;
 
 /** @type {Record<string, string>} */
 const DE_TO_EN_DURATION_LETTER = { S: 'I', A: 'S', P: 'P' };
@@ -52,17 +72,14 @@ const ELEMENT_PATTERNS = [
  * @returns {{ range: string, area: boolean }}
  */
 function parseRange(raw) {
-  const str = (raw ?? '').trim();
-  const area = /\(\s*[af]\s*\)/i.test(str);
-  const base = str
-    .replace(/\(\s*[af]\s*\)/i, '')
-    .trim()
-    .toUpperCase();
-  let range = 'LOS';
-  if (base === 'B' || base.startsWith('T')) range = 'TOUCH';
-  else if (base === 'SELF' || base === 'SELBST' || base === 'S') range = 'SELF';
-  else if (base.startsWith('LOS') || base === 'LOI') range = 'LOS';
-  return { range, area };
+  const str = upper(raw);
+  const base = str.replace(/\(\s*[AF]\s*\)/, '').trim();
+  const area = base !== str;
+  if (base === 'B' || base.startsWith('T')) return { range: 'TOUCH', area };
+  if (base === 'SELF' || base === 'SELBST' || base === 'S') {
+    return { range: 'SELF', area };
+  }
+  return { range: 'LOS', area };
 }
 
 /**
@@ -70,8 +87,8 @@ function parseRange(raw) {
  * @returns {number}
  */
 function parseDrain(raw) {
-  const match = String(raw ?? '').match(/([+-]\s*\d+)\s*$/);
-  return match ? parseInt(match[1].replace(/\s+/g, ''), 10) : 0;
+  const match = String(raw).match(/([+-]\s*\d+)\s*$/);
+  return match ? parseInt(match[1].replace(/\s/g, ''), 10) : 0;
 }
 
 /**
@@ -80,7 +97,7 @@ function parseDrain(raw) {
  */
 function inferElement(name) {
   for (const [pattern, element] of ELEMENT_PATTERNS) {
-    if (pattern.test(name ?? '')) return element;
+    if (pattern.test(name)) return element;
   }
   return '';
 }
@@ -107,19 +124,19 @@ function inferOpposed(category, descriptor) {
 
 /**
  * @param {Record<string, string | string[]>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-export function mapSpell(record) {
+export function toImportSpell(record) {
   const rawName = mappedName(record, 'Unnamed Spell');
-  const limited = /\(Limited\)\s*$/i.test(rawName);
-  const name = limited
-    ? rawName.replace(/\s*\(Limited\)\s*$/i, '').trim()
-    : rawName;
+  const limited = LIMITED_SUFFIX.test(rawName);
+  const name = rawName.replace(LIMITED_SUFFIX, '');
   const descriptor = String(record.descriptor ?? record.descriptors ?? '');
-  const rawCategory = upper(record.category ?? '');
-  const deCategory = DE_CATEGORY_MAP[rawCategory];
-  const isGerman = deCategory !== undefined || /ZAUBER$/.test(rawCategory);
-  const category = deCategory ?? (rawCategory || 'COMBAT');
+  const rawCategory = upper(record.category);
+  const isGerman = Object.hasOwn(DE_CATEGORY_MAP, rawCategory);
+  const category =
+    DE_CATEGORY_MAP[rawCategory] ??
+    OTHER_CATEGORY_MAP[rawCategory] ??
+    (rawCategory || 'COMBAT');
   const combatType = /indire[ck]t/i.test(descriptor) ? 'INDIRECT' : 'DIRECT';
   const { range, area: rangeArea } = parseRange(
     /** @type {string} */ (record.range)
@@ -128,28 +145,24 @@ export function mapSpell(record) {
     rangeArea ||
     (category !== 'DETECTION' && /\b(area|fläche)\b/i.test(descriptor));
   return {
+    itemType: 'spell',
     name,
-    type: 'Spell',
-    system: {
-      category,
-      type: TYPE_MAP[upper(record.type)] ?? 'PHYSICAL',
-      combatType,
-      range,
-      area,
-      element: combatType === 'INDIRECT' ? inferElement(name) : '',
-      duration:
-        DURATION_MAP[
-          isGerman
-            ? (DE_TO_EN_DURATION_LETTER[upper(record.duration)] ?? '')
-            : upper(record.duration)
-        ] ?? 'PERMANENT',
-      dv: parseDrain(/** @type {string} */ (record.dv)),
-      damageType: ['S', 'G'].includes(upper(record.damage))
-        ? 'STUN'
-        : 'PHYSICAL',
-      opposed: inferOpposed(category, descriptor),
-      limited,
-      source: sourceOf(record),
-    },
+    category,
+    spellType: TYPE_MAP[upper(record.type)] ?? 'PHYSICAL',
+    combatType,
+    range,
+    area,
+    element: combatType === 'INDIRECT' ? inferElement(name) : '',
+    duration:
+      DURATION_MAP[
+        isGerman
+          ? DE_TO_EN_DURATION_LETTER[upper(record.duration)]
+          : upper(record.duration)
+      ] ?? 'PERMANENT',
+    drainModifier: parseDrain(/** @type {string} */ (record.dv)),
+    damageType: damageTypeFromCode(record.damage) || 'PHYSICAL',
+    opposed: inferOpposed(category, descriptor),
+    limited,
+    source: importSourceOf(record),
   };
 }

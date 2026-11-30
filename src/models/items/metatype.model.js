@@ -22,6 +22,14 @@ const ATTRIBUTE_LIMIT_OVERRIDES = {
   essence: [0, 6, 6],
 };
 
+/**
+ * @param {string} key
+ * @returns {[min: number, max: number, aug: number]}
+ */
+export function metatypeAttributeLimits(key) {
+  return ATTRIBUTE_LIMIT_OVERRIDES[key] ?? [1, 6, 9];
+}
+
 export class SR4MetatypeData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
     return {
@@ -30,7 +38,7 @@ export class SR4MetatypeData extends foundry.abstract.TypeDataModel {
       bp: new fields.NumberField({ initial: 0, integer: true }),
       baseMetatype: new fields.StringField({ initial: '' }),
       attributes: attributeBlockField((key) =>
-        attributeLimitField(...(ATTRIBUTE_LIMIT_OVERRIDES[key] ?? [1, 6, 9]))
+        attributeLimitField(...metatypeAttributeLimits(key))
       ),
       movement: new fields.StringField({ initial: '' }),
       qualities: qualitiesField(),

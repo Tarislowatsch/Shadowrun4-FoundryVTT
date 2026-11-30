@@ -2,3 +2,7 @@ node_modules/
 shadowrun4e/
 .env
 **/*.hbs
+# Written by tests/api/vocabulary-snapshot.test.js
+docs/vocabulary.json
+# Written by tests/api/system-api-mock.test.js
+docs/system-api-mock.js

@@ -6,6 +6,7 @@ import { DieChatHook } from './die-chat-hook';
 import { InitiativeHook } from './initiative-hook';
 import { SettingsHook } from './settings-hook';
 import { ActorDirectoryHook } from './actor-directory-hook';
+import { ImporterUiHook } from './importer-ui-hook';
 import { CompendiumDirectoryHook } from './compendium-directory-hook';
 import { CompendiumItemNameHook } from './compendium-item-name-hook';
 import { SummoningHook } from './summoning-hook';
@@ -14,8 +15,9 @@ import { LinkedActorCleanupHook } from './linked-actor-cleanup-hook';
 import { LinkedActorRefreshHook } from './linked-actor-refresh-hook';
 import { SceneControlsHook } from './scene-controls-hook';
 import { EffectTemplateCacheHook } from './effect-template-cache-hook';
-import { FlagMigrationHook } from './flag-migration-hook';
+import { WorldMigrationHook } from './world-migration-hook';
 import { ReleaseNotesHook } from './release-notes-hook';
+import { ImporterMoveNoticeHook } from './importer-move-notice-hook';
 
 export function registerHooks() {
   new SettingsHook();
@@ -28,12 +30,14 @@ export function registerHooks() {
   new InitiativeHook();
   new DieChatHook();
   new ActorDirectoryHook();
+  new ImporterUiHook();
   new CompendiumDirectoryHook();
   new CompendiumItemNameHook();
   new LinkedActorCleanupHook();
   new LinkedActorRefreshHook();
   new SceneControlsHook();
   new EffectTemplateCacheHook();
-  new FlagMigrationHook();
+  new WorldMigrationHook();
   new ReleaseNotesHook();
+  new ImporterMoveNoticeHook();
 }

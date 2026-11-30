@@ -3,7 +3,12 @@ import {
   computeImplantEssenceLoss,
   implantEssenceMultiplier,
 } from '../src/models/actor/basecharacter.model.js';
-import { essenceAfterGrade } from '../src/models/items/implant.model.js';
+import {
+  essenceAfterGrade,
+  GradeEssenceMultipliers,
+  ImplantGrades,
+  SR4ImplantData,
+} from '../src/models/items/implant.model.js';
 import { truncate2 } from '../src/sheets/characters/actor-context.js';
 
 function implant(type, essenceActual) {
@@ -113,7 +118,27 @@ describe('essenceAfterGrade', () => {
     expect(essenceAfterGrade(1, 'ALPHA')).toBeCloseTo(0.8, 10);
     expect(essenceAfterGrade(1, 'BETA')).toBeCloseTo(0.7, 10);
     expect(essenceAfterGrade(1, 'DELTA')).toBeCloseTo(0.5, 10);
-    expect(essenceAfterGrade(1, 'SECOND_HAND')).toBeCloseTo(1.25, 10);
+    expect(essenceAfterGrade(1, 'SECOND_HAND')).toBeCloseTo(1.2, 10);
+  });
+
+  it('applies the combined factor to second-hand alphaware', () => {
+    expect(essenceAfterGrade(1, 'ALPHA_SECOND_HAND')).toBeCloseTo(0.96, 10);
+  });
+
+  it('reduces the graded essence by a further 10 % with adapsin', () => {
+    expect(essenceAfterGrade(1, 'STANDARD', true)).toBe(0.9);
+    expect(essenceAfterGrade(1, 'ALPHA', true)).toBe(0.72);
+    expect(essenceAfterGrade(0.5, 'ALPHA_SECOND_HAND', true)).toBe(0.432);
+  });
+
+  it('leaves the essence untouched without adapsin', () => {
+    expect(essenceAfterGrade(1, 'ALPHA', false)).toBe(0.8);
+  });
+
+  it('offers a label for every grade with a multiplier', () => {
+    expect(Object.keys(ImplantGrades)).toEqual(
+      Object.keys(GradeEssenceMultipliers)
+    );
   });
 
   it('rounds to three decimals', () => {
@@ -125,6 +150,32 @@ describe('essenceAfterGrade', () => {
     expect(essenceAfterGrade(0.4, '')).toBeCloseTo(0.4, 10);
     expect(essenceAfterGrade(0.4, undefined)).toBeCloseTo(0.4, 10);
     expect(essenceAfterGrade(0.4, 'FOO')).toBeCloseTo(0.4, 10);
+  });
+});
+
+describe('SR4ImplantData essenceActual', () => {
+  function prepareImplant(fields) {
+    const self = Object.assign(Object.create(SR4ImplantData.prototype), {
+      essence: 1,
+      grade: 'ALPHA',
+      type: 'CYBERWARE',
+      adapsin: false,
+      ...fields,
+    });
+    self.prepareDerivedData();
+    return self.essenceActual;
+  }
+
+  it('applies adapsin to cyberware', () => {
+    expect(prepareImplant({ adapsin: true })).toBe(0.72);
+  });
+
+  it('ignores adapsin on bioware', () => {
+    expect(prepareImplant({ adapsin: true, type: 'BIOWARE' })).toBe(0.8);
+  });
+
+  it('applies only the grade without adapsin', () => {
+    expect(prepareImplant({})).toBe(0.8);
   });
 });
 

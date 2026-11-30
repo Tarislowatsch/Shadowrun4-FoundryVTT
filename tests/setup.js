@@ -1,14 +1,10 @@
 // Minimal stubs for Foundry globals so source modules can be imported in Node.
 
-class NoopField {
-  constructor() {}
-}
-
-class SchemaField extends NoopField {
-  constructor() {
-    super();
-  }
-}
+import {
+  dataFields,
+  DataModel,
+  DataModelValidationError,
+} from './helpers/foundry-data-model.js';
 
 class TypeDataModel {
   static migrateData(source) {
@@ -26,22 +22,15 @@ class FoundryGame {}
 globalThis.foundry = {
   Game: FoundryGame,
   data: {
-    fields: {
-      NumberField: NoopField,
-      StringField: NoopField,
-      BooleanField: NoopField,
-      HTMLField: NoopField,
-      SchemaField,
-      ArrayField: NoopField,
-      ObjectField: NoopField,
-    },
+    fields: dataFields,
+    validation: { DataModelValidationError },
   },
   utils: {
     deepClone: (x) => JSON.parse(JSON.stringify(x)),
     getProperty: (obj, key) => key.split('.').reduce((o, k) => o?.[k], obj),
   },
   documents: { ActiveEffect, Actor },
-  abstract: { TypeDataModel },
+  abstract: { DataModel, TypeDataModel },
 };
 
 // Make `game instanceof foundry.Game` pass so getGame() doesn't throw.

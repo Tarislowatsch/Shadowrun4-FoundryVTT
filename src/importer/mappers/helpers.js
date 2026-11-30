@@ -72,13 +72,154 @@ export function sourceOf(record) {
 
 /**
  * @param {Record<string, unknown>} record
+ * @returns {{ book: string, page: string }}
+ */
+export function importSourceOf(record) {
+  return {
+    book: String(record.source ?? '').trim(),
+    page: String(record.page ?? '').trim(),
+  };
+}
+
+/**
+ * @param {string[]} tokens
+ * @returns {number}
+ */
+function evaluateArithmetic(tokens) {
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+  const factor = () => {
+    const token = next();
+    if (token === '(') {
+      const value = sum();
+      return next() === ')' ? value : NaN;
+    }
+    if (token === '-') return -factor();
+    if (token === '+') return factor();
+    return Number(token);
+  };
+  const product = () => {
+    let value = factor();
+    while (peek() === '*' || peek() === '/') {
+      value = next() === '*' ? value * factor() : value / factor();
+    }
+    return value;
+  };
+  const sum = () => {
+    let value = product();
+    while (peek() === '+' || peek() === '-') {
+      value += next() === '-' ? -product() : product();
+    }
+    return value;
+  };
+  const result = sum();
+  return pos === tokens.length && Number.isFinite(result) ? result : NaN;
+}
+
+/**
+ * @param {string} expression
+ * @param {number} rating
+ * @returns {string}
+ */
+export function pickFixedValue(expression, rating) {
+  const rest = /^FixedValues\((.*)/is.exec(expression)?.[1];
+  if (rest === undefined) return expression;
+  const values = [];
+  let depth = 1;
+  let start = 0;
+  for (const { 0: char, index } of rest.matchAll(/[(),]/g)) {
+    depth += { '(': 1, ')': -1, ',': 0 }[char];
+    if (depth !== 0 && (depth !== 1 || char !== ',')) continue;
+    values.push(rest.slice(start, index));
+    start = index + 1;
+    if (depth === 0) {
+      const position = Math.max(Math.floor(rating) || 1, 1);
+      return values[Math.min(position, values.length) - 1] + rest.slice(start);
+    }
+  }
+  return expression;
+}
+
+/**
+ * @param {string} value
+ * @param {number} rating
+ * @returns {number}
+ */
+function evaluateRatingExpression(value, rating) {
+  const expression = pickFixedValue(value.trim(), rating)
+    .replace(/[[\]]/g, '')
+    .replace(/rating/gi, String(rating));
+  const tokens = Array.from(
+    expression.matchAll(/[\d.]+|\S/g),
+    (match) => match[0]
+  );
+  const result = evaluateArithmetic(tokens);
+  return Math.ceil(Math.round(result * 1e6) / 1e6);
+}
+
+/**
+ * @param {unknown} value
+ * @param {number} rating
+ * @param {number} [fallback=0]
+ * @returns {number}
+ */
+export function resolveRatingExpression(value, rating, fallback = 0) {
+  if (typeof value === 'number') return value;
+  if (typeof value !== 'string') return fallback;
+  const result = evaluateRatingExpression(value, rating);
+  return Number.isNaN(result) ? parseNumber(value, fallback) : result;
+}
+
+/**
+ * @param {unknown} value
+ * @param {number} rating
+ * @returns {string}
+ */
+export function resolveAvailability(value, rating) {
+  const raw = String(value ?? '').trim();
+  const plus = raw.startsWith('+') ? '+' : '';
+  const picked = pickFixedValue(raw.slice(plus.length).trim(), rating).trim();
+  const [, body, suffix] = picked.match(/(.*?)([RF]?)$/);
+  const result = evaluateRatingExpression(body, rating);
+  return Number.isNaN(result) ? raw : `${plus}${result}${suffix}`;
+}
+
+/**
+ * @param {Record<string, unknown>} record
+ * @param {number} [rating]
  * @returns {{ cost: number, avail: number, availability: string }}
  */
-export function commerceFields(record) {
+export function commerceFields(record, rating) {
+  if (rating === undefined) {
+    return {
+      cost: parseNumber(record.cost, 0),
+      avail: parseNumber(record.avail, 0),
+      availability: String(record.avail ?? '').trim(),
+    };
+  }
+  const availability = resolveAvailability(record.avail, rating);
   return {
-    cost: parseNumber(record.cost, 0),
-    avail: parseNumber(record.avail, 0),
-    availability: String(record.avail ?? '').trim(),
+    cost: resolveRatingExpression(record.cost, rating),
+    avail: parseNumber(availability, 0),
+    availability,
+  };
+}
+
+/**
+ * @param {Record<string, unknown>} record
+ * @param {string} itemType
+ * @param {string} fallbackName
+ * @returns {object}
+ */
+export function importGearBase(record, itemType, fallbackName) {
+  return {
+    itemType,
+    name: mappedName(record, fallbackName),
+    rating: parseNumber(record.rating, 0),
+    quantity: parseNumber(record.qty, 0),
+    commerce: commerceFields(record),
+    source: importSourceOf(record),
   };
 }
 
@@ -95,24 +236,14 @@ export function normalizeSkillName(name) {
 }
 
 /**
- * @param {string} name
+ * @param {unknown} value
  * @returns {string}
  */
-export function normalizeItemLabel(name) {
-  return String(name ?? '')
+export function normalizeSkillKey(value) {
+  return String(value ?? '')
     .trim()
-    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-/**
- * @param {{ name: string, system?: { nameEn?: string } }} entry
- * @returns {string}
- */
-export function canonicalItemName(entry) {
-  return entry.system?.nameEn || entry.name;
+    .replace(/[^a-z0-9]/g, '');
 }
 
 /**
@@ -152,6 +283,27 @@ export function isYes(value) {
 }
 
 /**
+ * Localized codes (en/jp P/S, de K/G, fr P/E) never collide across languages.
+ *
+ * @type {Record<string, string>}
+ */
+const DAMAGE_CODE_TYPES = {
+  P: dt.PHYSICAL,
+  K: dt.PHYSICAL,
+  S: dt.STUN,
+  G: dt.STUN,
+  E: dt.STUN,
+};
+
+/**
+ * @param {unknown} code
+ * @returns {string}
+ */
+export function damageTypeFromCode(code) {
+  return DAMAGE_CODE_TYPES[upper(code)] ?? '';
+}
+
+/**
  * @typedef {object} ParsedDamage
  * @property {number} damage
  * @property {string} damageType - One of PHYSICAL, STUN, ELECTRICITY, FIRE, ACID, ICE.
@@ -184,8 +336,8 @@ export function parseDamage(raw) {
   else if (tag === 'acid') damageType = dt.ACID;
   else if (tag === 'cold') damageType = dt.ICE;
   else {
-    const code = str.match(/(?:\d|\))\s*([PSG])\b/i)?.[1]?.toUpperCase();
-    damageType = code === 'S' || code === 'G' ? dt.STUN : dt.PHYSICAL;
+    const code = str.match(/(?:\d|\))\s*([PKSGE])\b/i)?.[1];
+    damageType = damageTypeFromCode(code) || dt.PHYSICAL;
   }
 
   return { damage, damageType, strengthBased };
@@ -255,33 +407,40 @@ export function textOf(value) {
 }
 
 /**
+ * @param {unknown} container
+ * @param {...string} tags
+ * @returns {unknown[]}
+ */
+export function asList(container, ...tags) {
+  if (Array.isArray(container)) return container;
+  if (container === undefined || container === null) return [];
+  if (typeof container !== 'object') return [container];
+  const record = /** @type {Record<string, unknown>} */ (container);
+  return tags.flatMap((tag) => {
+    const value = record[tag];
+    if (value === undefined || value === null) return [];
+    return Array.isArray(value) ? value : [value];
+  });
+}
+
+/**
+ * @param {unknown} container
+ * @param {string} tag
+ * @returns {string[]}
+ */
+function textList(container, tag) {
+  return asList(container, tag).map(textOf).filter(Boolean);
+}
+
+/**
  * @param {Record<string, unknown>} record
  * @returns {{ positive: string[], negative: string[] }}
  */
 export function parseQualities(record) {
-  const raw = record.qualities;
-  if (!raw || typeof raw !== 'object') return { positive: [], negative: [] };
-
-  const q = /** @type {Record<string, unknown>} */ (raw);
-  const toArray = (/** @type {unknown} */ val) => {
-    if (Array.isArray(val)) return val.map(textOf).filter(Boolean);
-    const single = textOf(val);
-    return single ? [single] : [];
-  };
-
-  const pos = q.positive;
-  const neg = q.negative;
+  const q = /** @type {Record<string, unknown>} */ (record.qualities ?? {});
   return {
-    positive: toArray(
-      pos && typeof pos === 'object' && !Array.isArray(pos)
-        ? /** @type {Record<string, unknown>} */ (pos).quality
-        : pos
-    ),
-    negative: toArray(
-      neg && typeof neg === 'object' && !Array.isArray(neg)
-        ? /** @type {Record<string, unknown>} */ (neg).quality
-        : neg
-    ),
+    positive: textList(q.positive, 'quality'),
+    negative: textList(q.negative, 'quality'),
   };
 }
 
@@ -290,35 +449,43 @@ export function parseQualities(record) {
  * @returns {{ reach: number, armorBallistic: number, armorImpact: number }}
  */
 export function parseBonus(record) {
-  const bonus = record.bonus;
-  if (!bonus || typeof bonus !== 'object')
-    return { reach: 0, armorBallistic: 0, armorImpact: 0 };
-  const b = /** @type {Record<string, unknown>} */ (bonus);
-  const armor = b.armor;
-  let armorBallistic = 0;
-  let armorImpact = 0;
-  if (armor && typeof armor === 'object') {
-    const a = /** @type {Record<string, unknown>} */ (armor);
-    armorBallistic = parseNumber(a.b, 0);
-    armorImpact = parseNumber(a.i, 0);
-  }
-  return { reach: parseNumber(b.reach, 0), armorBallistic, armorImpact };
+  const b = /** @type {Record<string, unknown>} */ (record.bonus ?? {});
+  const a = /** @type {Record<string, unknown>} */ (b.armor ?? {});
+  return {
+    reach: parseNumber(b.reach, 0),
+    armorBallistic: parseNumber(a.b, 0),
+    armorImpact: parseNumber(a.i, 0),
+  };
 }
 
 /**
+ * @typedef {object} ImportTemplate
+ * @property {string} name
+ * @property {number} bp
+ * @property {{ positive: string[], negative: string[] }} qualities
+ * @property {number} reach
+ * @property {number} armorBallistic
+ * @property {number} armorImpact
+ * @property {string[]} powers
+ * @property {string[]} optionalPowers
+ * @property {{ book: string, page: string }} source
+ */
+
+/**
+ * @template {ImportTemplate} T
  * @param {Record<string, unknown>} variant
  * @param {Record<string, unknown>} parent
- * @param {(record: Record<string, unknown>) => { name: string, type: string, system: object }} baseMapper
- * @param {{ unnamedFallback: string, baseNameField: string, extraFields?: (variant: Record<string, unknown>, base: { name: string, type: string, system: object }) => object }} options
- * @returns {{ name: string, type: string, system: object }}
+ * @param {(record: Record<string, unknown>) => T} toImportBase
+ * @param {{ unnamedFallback: string, baseNameField: string, extraFields?: (variant: Record<string, unknown>, base: T) => Partial<T> }} options
+ * @returns {T}
  */
 export function mergeVariantOverBase(
   variant,
   parent,
-  baseMapper,
+  toImportBase,
   { unnamedFallback, baseNameField, extraFields }
 ) {
-  const base = baseMapper(parent);
+  const base = toImportBase(parent);
   const variantQualities = parseQualities(variant);
   const variantBonus = parseBonus(variant);
   const hasOwnBonus = variant.bonus && typeof variant.bonus === 'object';
@@ -326,54 +493,38 @@ export function mergeVariantOverBase(
   const variantOptPowers = parsePowerList(variant, 'optionalpowers');
 
   return {
+    ...base,
     name: String(variant.name ?? '').trim() || unnamedFallback,
-    type: base.type,
-    system: {
-      ...base.system,
-      bp: parseNumber(variant.bp, base.system.bp),
-      [baseNameField]: base.name,
-      qualities: {
-        positive: variantQualities.positive.length
-          ? variantQualities.positive
-          : base.system.qualities.positive,
-        negative: variantQualities.negative.length
-          ? variantQualities.negative
-          : base.system.qualities.negative,
-      },
-      reach: hasOwnBonus ? variantBonus.reach : base.system.reach,
-      armorBallistic: hasOwnBonus
-        ? variantBonus.armorBallistic
-        : base.system.armorBallistic,
-      armorImpact: hasOwnBonus
-        ? variantBonus.armorImpact
-        : base.system.armorImpact,
-      powers: variantPowers.length ? variantPowers : base.system.powers,
-      optionalPowers: variantOptPowers.length
-        ? variantOptPowers
-        : base.system.optionalPowers,
-      ...(extraFields ? extraFields(variant, base) : {}),
-      source: sourceOf(variant),
+    bp: parseNumber(variant.bp, base.bp),
+    [baseNameField]: base.name,
+    qualities: {
+      positive: variantQualities.positive.length
+        ? variantQualities.positive
+        : base.qualities.positive,
+      negative: variantQualities.negative.length
+        ? variantQualities.negative
+        : base.qualities.negative,
     },
+    reach: hasOwnBonus ? variantBonus.reach : base.reach,
+    armorBallistic: hasOwnBonus
+      ? variantBonus.armorBallistic
+      : base.armorBallistic,
+    armorImpact: hasOwnBonus ? variantBonus.armorImpact : base.armorImpact,
+    powers: variantPowers.length ? variantPowers : base.powers,
+    optionalPowers: variantOptPowers.length
+      ? variantOptPowers
+      : base.optionalPowers,
+    ...(extraFields ? extraFields(variant, base) : {}),
+    source: importSourceOf(variant),
   };
 }
 
 /**
  * @param {Record<string, unknown>} record
  * @param {string} field
+ * @param {string} [tag]
  * @returns {string[]}
  */
-export function parsePowerList(record, field) {
-  const raw = record[field];
-  if (!raw) return [];
-  if (Array.isArray(raw)) return raw.map(textOf).filter(Boolean);
-  if (typeof raw === 'object') {
-    const obj = /** @type {Record<string, unknown>} */ (raw);
-    const power = obj.power;
-    if (Array.isArray(power)) return power.map(textOf).filter(Boolean);
-    const single = textOf(power);
-    if (single) return [single];
-    return [];
-  }
-  const text = textOf(raw);
-  return text ? [text] : [];
+export function parsePowerList(record, field, tag = 'power') {
+  return textList(record[field], tag);
 }

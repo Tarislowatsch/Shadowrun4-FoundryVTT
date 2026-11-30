@@ -120,7 +120,7 @@ export function computeMeleeWeaponDerived(
 ) {
   const strBonus = system.noStrengthBonus ? 0 : strengthBonus;
   const unarmedMod =
-    system.attackSkill === 'unarmedcombat' ? unarmedDamageModifier : 0;
+    system.attackSkill === 'UNARMED' ? unarmedDamageModifier : 0;
 
   const effectiveDamage = Math.max(
     0,

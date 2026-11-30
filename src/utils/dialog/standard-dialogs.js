@@ -1,5 +1,5 @@
 import { TEMPLATES, renderTemplate } from '@utils/templates';
-import { ActionCategory } from '@models/index';
+import { ActionCategory, ACTION_CATEGORY_VALUES } from '@models/index';
 import { SimMode } from '@models/shared';
 import { effectiveSimMode } from '@domains/matrix/derived-stats.js';
 import { isJumpedIn } from '@domains/rigging/rigger-state.js';
@@ -11,8 +11,6 @@ import {
   getInt,
   getChecked,
 } from './pool-math.js';
-
-const MATRIX_ACTION_CATEGORIES = Object.freeze(Object.values(ActionCategory));
 
 /**
  * @param {import('@documents/index').SR4Actor} actor
@@ -60,7 +58,7 @@ export async function openActionDialog(actor, action, numDice) {
  * @returns {Promise<void>}
  */
 export async function openMatrixActionDialog(actor, action, numDice, category) {
-  const hotSimAvailable = MATRIX_ACTION_CATEGORIES.includes(category);
+  const hotSimAvailable = ACTION_CATEGORY_VALUES.includes(category);
   const controlRigAvailable = category === ActionCategory.RIGGING;
   const params = createDialogParameters(actor, numDice);
   const content = await renderTemplate(TEMPLATES.matrix.actionRollDialog, {

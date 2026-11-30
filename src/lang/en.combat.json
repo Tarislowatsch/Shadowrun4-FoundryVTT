@@ -395,6 +395,7 @@
     },
     "weapon": {
       "ammo": "Ammo",
+      "ammoCategory": "Ammo Category",
       "ammoFeed": "Feed",
       "ap": "AP",
       "apHalf": "½ Armor (halve effective armor)",
@@ -434,6 +435,8 @@
     "weaponmod": {
       "add": "Add Weapon Mod",
       "apBonus": "AP Bonus",
+      "builtInFailed": "Built-in weapon mods could not be installed (see console).",
+      "builtInMissing": "Built-in weapon mods not found in any compendium: {names}",
       "damageBonus": "Damage Bonus",
       "grantsSmartlink": "Grants Smartlink",
       "installed": "Installed Mods",

@@ -63,6 +63,9 @@ export const TEMPLATES = {
     spiritResist: templatePath(
       'domains/summoned-entity/dialogs/spirit-resist.hbs'
     ),
+    critterCreationDialog: templatePath(
+      'domains/summoned-entity/dialogs/critter-creation-dialog.hbs'
+    ),
   },
   sheets: {
     actors: {
@@ -120,9 +123,7 @@ export const TEMPLATES = {
     importer: {
       importer: templatePath('sheets/importer/importer.hbs'),
       characterImporter: templatePath('sheets/importer/character-importer.hbs'),
-      critterCreationDialog: templatePath(
-        'sheets/importer/critter-creation-dialog.hbs'
-      ),
+      importReport: templatePath('sheets/importer/import-report.hbs'),
     },
     settings: {
       flow: templatePath('sheets/settings/flow-settings-menu.hbs'),
@@ -143,7 +144,7 @@ export const TEMPLATES = {
       dicePoolSplit: templatePath('ui/dialogs/dice-pool-split.hbs'),
     },
     editModeToggle: templatePath('ui/edit-mode-toggle.hbs'),
-    importUpdateButton: templatePath('ui/import-update-button.hbs'),
     releaseNotes: templatePath('ui/release-notes.hbs'),
+    importerMoveNotice: templatePath('ui/importer-move-notice.hbs'),
   },
 };

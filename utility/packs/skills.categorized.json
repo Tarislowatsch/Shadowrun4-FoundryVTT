@@ -4,7 +4,7 @@
       "name": "Archery",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "ranged combat",
         "label": "sr4.skills.categorized.archery",

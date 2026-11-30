@@ -7,15 +7,47 @@ import {
   formatSource,
   sourceOf,
   commerceFields,
+  resolveRatingExpression,
+  resolveAvailability,
   upper,
   lower,
   isTrue,
   isYes,
   mappedName,
   normalizeSkillName,
-  normalizeItemLabel,
-  canonicalItemName,
+  normalizeSkillKey,
+  asList,
+  parseQualities,
+  parsePowerList,
+  pickFixedValue,
 } from '@importer/mappers/helpers.js';
+
+describe('pickFixedValue', () => {
+  it.each([
+    ['FixedValues(1,2,3)', 2, '2'],
+    ['FixedValues(1,2,3)', 0, '1'],
+    ['FixedValues(1,2,3)', 9, '3'],
+    ['fixedvalues(1,2)', 2, '2'],
+    ['FixedValues(1,2)*2', 2, '2*2'],
+    ['FixedValues((1),(2))R', 2, '(2)R'],
+    ['FixedValues(1,2', 2, 'FixedValues(1,2'],
+    ['FixedValues(1,2', 1, 'FixedValues(1,2'],
+    ['Rating * 2', 2, 'Rating * 2'],
+    ['3 * FixedValues(1,2)', 2, '3 * FixedValues(1,2)'],
+    ['FixedValues((Rating,2),(3))', 1, '(Rating,2)'],
+    ['FixedValues((Rating,2),(3))', 2, '(3)'],
+    ['FixedValues(1,(2,(3,4)),5)', 2, '(2,(3,4))'],
+    ['FixedValues(1,(2,(3,4)),5)', 3, '5'],
+    ['FixedValues(1,2,3)', 2.5, '2'],
+    ['FixedValues(1,2,3)', -2, '1'],
+    ['FixedValues(1,2,3)', NaN, '1'],
+    ['FixedValues(1,2)', Infinity, '2'],
+    ['FixedValues(😀,2)*2', 1, '😀*2'],
+    ['FixedValues(1,2)😀', 2, '2😀'],
+  ])('pickFixedValue(%j, %d) -> %j', (expression, rating, expected) => {
+    expect(pickFixedValue(expression, rating)).toBe(expected);
+  });
+});
 
 describe('parseNumber', () => {
   it.each([
@@ -100,34 +132,147 @@ describe('formatSource', () => {
 });
 
 describe('sourceOf', () => {
-  it('reads the citation from a record', () => {
-    expect(sourceOf({ source: 'SR4', page: '90' })).toBe('SR4 p. 90');
+  it.each([
+    [
+      'reads the citation from a record',
+      { source: 'SR4', page: '90' },
+      'SR4 p. 90',
+    ],
+    [
+      'drops the page when it is the "0" placeholder',
+      { source: 'ARG', page: '0' },
+      'ARG',
+    ],
+    ['returns an empty string when no source is present', {}, ''],
+  ])('%s', (_label, record, expected) => {
+    expect(sourceOf(record)).toBe(expected);
+  });
+});
+
+describe('resolveRatingExpression', () => {
+  it.each([
+    [5, 3, 5],
+    ['1200', 3, 1200],
+    ['[3]', 3, 3],
+    ['Rating * 200', 3, 600],
+    ['Rating*200', 2, 400],
+    ['200 * Rating', 2, 400],
+    ['[Rating]', 4, 4],
+    ['[Rating+1]', 4, 5],
+    ['[Rating * 2]', 3, 6],
+    ['(Rating * 6)', 2, 12],
+    ['Rating * 50 + 100', 2, 200],
+    ['Rating * 1.5', 3, 5],
+    ['Rating * 1.5', 2, 3],
+    ['10 / Rating', 3, 4],
+    ['Rating * 0.1 * 10', 3, 3],
+    ['Rating - 1', 1, 0],
+    ['2 - 3 * 4', 1, -10],
+    ['10 - 2 - 3', 1, 5],
+    ['+Rating * 2', 2, 4],
+    ['-Rating', 2, -2],
+    ['10 / Rating', 2, 5],
+    ['FixedValues([1],[1],[2])', 1, 1],
+    ['FixedValues([1],[1],[2])', 3, 2],
+    ['FixedValues(1,2,3)', 2, 2],
+    ['FixedValues([1],[2])', 5, 2],
+    ['FixedValues([1],[2])', 0, 1],
+    ['FixedValues([1], [2])', 2, 2],
+    [' FixedValues([1],[2]) ', 2, 2],
+    ['FixedValues(100,200,300)*2', 2, 400],
+    ['FixedValues((1),(2))', 2, 2],
+  ])('resolveRatingExpression(%j, %i) -> %f', (input, rating, expected) => {
+    expect(resolveRatingExpression(input, rating)).toBe(expected);
   });
 
-  it('drops the page when it is the "0" placeholder', () => {
-    expect(sourceOf({ source: 'ARG', page: '0' })).toBe('ARG');
+  it.each([
+    ['Armor Cost * 0.1', 3],
+    ['8R', 3],
+    ['Rating *', 3],
+    ['(Rating * 2', 3],
+    ['Rating * 2)', 3],
+    ['Rating / 0', 3],
+    ['', 3],
+    ['FixedValues()', 3],
+    ['3 * FixedValues([1],[5])', 2],
+    ['FixedValues(1,2', 2],
+  ])('falls back to parseNumber for %j', (input, rating) => {
+    expect(resolveRatingExpression(input, rating, 7)).toBe(
+      parseNumber(input, 7)
+    );
   });
 
-  it('returns an empty string when no source is present', () => {
-    expect(sourceOf({})).toBe('');
+  it('returns the fallback for missing values', () => {
+    expect(resolveRatingExpression(undefined, 3)).toBe(0);
+    expect(resolveRatingExpression(null, 3, 4)).toBe(4);
+  });
+});
+
+describe('resolveAvailability', () => {
+  it.each([
+    ['8R', 3, '8R'],
+    ['12', 3, '12'],
+    ['(Rating * 6)R', 2, '12R'],
+    ['(Rating * 4)F', 3, '12F'],
+    [' (Rating * 6)R ', 2, '12R'],
+    ['Rating * 3', 2, '6'],
+    ['+2', 2, '+2'],
+    ['+(Rating)R', 3, '+3R'],
+    ['+(Rating - 3)', 4, '+1'],
+    ['+Rating', 2, '+2'],
+    ['FixedValues([4],[6])R', 2, '6R'],
+    ['FixedValues(4R,8R,12R)', 2, '8R'],
+    ['FixedValues(2,4)F', 1, '2F'],
+    ['+FixedValues(1,2)', 2, '+2'],
+    ['+ FixedValues(1,2)', 2, '+2'],
+    ['+ FixedValues(4R,8R)', 2, '+8R'],
+    ['FixedValues(4R , 8R )', 2, '8R'],
+    ['(Rating * Body)R', 2, '(Rating * Body)R'],
+    [undefined, 2, ''],
+  ])('resolveAvailability(%j, %i) -> %j', (input, rating, expected) => {
+    expect(resolveAvailability(input, rating)).toBe(expected);
   });
 });
 
 describe('commerceFields', () => {
-  it('extracts cost, avail and the raw availability string', () => {
-    expect(commerceFields({ cost: '600', avail: '4R' })).toEqual({
-      cost: 600,
-      avail: 4,
-      availability: '4R',
-    });
+  it.each([
+    {
+      label: 'resolves rating expressions when a rating is given',
+      record: { cost: 'Rating * 200', avail: '(Rating * 6)R' },
+      rating: 2,
+      expected: { cost: 400, avail: 12, availability: '12R' },
+    },
+    {
+      label: 'keeps the first number of an expression without a rating',
+      record: { cost: 'Rating * 200', avail: '(Rating * 6)R' },
+      rating: undefined,
+      expected: { cost: 200, avail: 6, availability: '(Rating * 6)R' },
+    },
+    {
+      label:
+        'keeps the first fixed value and decimal availability as before without a rating',
+      record: { cost: 'FixedValues(1100,3200)', avail: '0.5' },
+      rating: undefined,
+      expected: { cost: 1100, avail: 0, availability: '0.5' },
+    },
+    {
+      label: 'extracts cost, avail and the raw availability string',
+      record: { cost: '600', avail: '4R' },
+      rating: undefined,
+      expected: { cost: 600, avail: 4, availability: '4R' },
+    },
+    {
+      label: 'falls back to zero and empty string when fields are missing',
+      record: {},
+      rating: undefined,
+      expected: { cost: 0, avail: 0, availability: '' },
+    },
+  ])('$label', ({ record, rating, expected }) => {
+    expect(commerceFields(record, rating)).toEqual(expected);
   });
 
-  it('falls back to zero and empty string when fields are missing', () => {
-    expect(commerceFields({})).toEqual({
-      cost: 0,
-      avail: 0,
-      availability: '',
-    });
+  it('trims the raw availability string', () => {
+    expect(commerceFields({ avail: ' 4R ' }).availability).toBe('4R');
   });
 });
 
@@ -147,48 +292,6 @@ describe('normalizeSkillName', () => {
     expect(normalizeSkillName(precomposed)).toBe(
       normalizeSkillName(decomposed)
     );
-  });
-});
-
-describe('normalizeItemLabel', () => {
-  it.each([
-    ['Ares Predator IV', 'ares_predator_iv'],
-    ['Clothing', 'clothing'],
-    ['  Full-Body Armor  ', 'full_body_armor'],
-    ["Y'know, a Katana", 'y_know_a_katana'],
-    [undefined, ''],
-    ['', ''],
-  ])('normalizeItemLabel(%j) -> %j', (input, expected) => {
-    expect(normalizeItemLabel(input)).toBe(expected);
-  });
-
-  it('normalizes precomposed and decomposed Unicode umlauts to the same slug', () => {
-    expect(normalizeItemLabel('Knüppel')).toBe(normalizeItemLabel('Knüppel'));
-  });
-
-  it('trims stray underscores produced by leading/trailing punctuation', () => {
-    expect(normalizeItemLabel('(Special) Item!')).toBe('special_item');
-  });
-});
-
-describe('canonicalItemName', () => {
-  it('prefers system.nameEn when present', () => {
-    expect(
-      canonicalItemName({ name: 'Kleidung', system: { nameEn: 'Clothing' } })
-    ).toBe('Clothing');
-  });
-
-  it('falls back to name when nameEn is absent or blank', () => {
-    expect(canonicalItemName({ name: 'Clothing', system: {} })).toBe(
-      'Clothing'
-    );
-    expect(
-      canonicalItemName({ name: 'Clothing', system: { nameEn: '' } })
-    ).toBe('Clothing');
-  });
-
-  it('falls back to name when system is absent', () => {
-    expect(canonicalItemName({ name: 'Clothing' })).toBe('Clothing');
   });
 });
 
@@ -258,5 +361,89 @@ describe('mappedName', () => {
     ['null', null],
   ])('falls back for a %s name', (_label, name) => {
     expect(mappedName({ name }, 'Unnamed Item')).toBe('Unnamed Item');
+  });
+});
+
+describe('parseQualities', () => {
+  it.each([
+    [{}, { positive: [], negative: [] }],
+    [{ qualities: 'Test Quality' }, { positive: [], negative: [] }],
+    [{ qualities: null }, { positive: [], negative: [] }],
+    [
+      { qualities: { positive: { quality: 'Test Gift' } } },
+      { positive: ['Test Gift'], negative: [] },
+    ],
+    [
+      {
+        qualities: {
+          positive: ['Test Gift', { '#text': 'Test Talent', select: 'x' }],
+          negative: { quality: ['Test Curse', '  '] },
+        },
+      },
+      { positive: ['Test Gift', 'Test Talent'], negative: ['Test Curse'] },
+    ],
+    [
+      { qualities: { positive: 'Test Gift', negative: '' } },
+      { positive: ['Test Gift'], negative: [] },
+    ],
+    [
+      { qualities: { negative: { quality: { '#text': 'Test Curse' } } } },
+      { positive: [], negative: ['Test Curse'] },
+    ],
+  ])('normalises %j', (record, expected) => {
+    expect(parseQualities(record)).toEqual(expected);
+  });
+});
+
+describe('parsePowerList', () => {
+  it.each([
+    [{}, []],
+    [{ powers: 'Test Power' }, ['Test Power']],
+    [{ powers: '  ' }, []],
+    [
+      { powers: ['Test Power', { '#text': 'Test Gaze' }, ''] },
+      ['Test Power', 'Test Gaze'],
+    ],
+    [{ powers: { power: 'Test Power' } }, ['Test Power']],
+    [
+      { powers: { power: { '#text': 'Test Gaze', select: 'x' } } },
+      ['Test Gaze'],
+    ],
+    [
+      { powers: { power: ['Test Power', 'Test Gaze'] } },
+      ['Test Power', 'Test Gaze'],
+    ],
+    [{ powers: { other: 'Test Power' } }, []],
+  ])('normalises %j', (record, expected) => {
+    expect(parsePowerList(record, 'powers')).toEqual(expected);
+  });
+});
+
+describe('asList', () => {
+  it.each([
+    [undefined, ['item'], []],
+    [null, ['item'], []],
+    ['Test Entry', ['item'], ['Test Entry']],
+    [['a', 'b'], ['item'], ['a', 'b']],
+    [{ item: 'a' }, ['item'], ['a']],
+    [{ item: ['a', 'b'] }, ['item'], ['a', 'b']],
+    [{ item: null }, ['item'], []],
+    [{ other: 'x' }, ['item'], []],
+    [{ skill: ['a', 'b'], group: 'c' }, ['skill', 'group'], ['a', 'b', 'c']],
+  ])('normalises %j for tags %j', (container, tags, expected) => {
+    expect(asList(container, ...tags)).toEqual(expected);
+  });
+});
+
+describe('normalizeSkillKey', () => {
+  it.each([
+    ['Pistols', 'pistols'],
+    ['  Unarmed Combat ', 'unarmedcombat'],
+    ['Data-Search', 'datasearch'],
+    ['Gun 2', 'gun2'],
+    [undefined, ''],
+    [null, ''],
+  ])('normalises %j to %j', (value, expected) => {
+    expect(normalizeSkillKey(value)).toBe(expected);
   });
 });

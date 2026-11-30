@@ -7,6 +7,7 @@ import { SourceBooksMenu } from '../sheets/settings/source-books-menu.js';
 import { FlowSettingsMenu } from '../sheets/settings/flow-settings-menu.js';
 import { invalidateItemNameTranslationsCache } from '../utils/item-name-translations.js';
 import { SR4 } from '@config';
+import { isImporterModuleActive } from '@utils/game/importer-module.js';
 import { KnockdownMode } from '@models/shared/knockdown-rules.js';
 
 function registerMenus() {
@@ -19,14 +20,16 @@ function registerMenus() {
     restricted: false,
   });
 
-  game.settings.registerMenu(SR4.namespace, 'xmlImporter', {
-    name: 'sr4.settings.xmlImporter.name',
-    label: 'sr4.settings.xmlImporter.label',
-    hint: 'sr4.settings.xmlImporter.hint',
-    icon: 'fas fa-file-import',
-    type: XmlImporterApp,
-    restricted: true,
-  });
+  if (!isImporterModuleActive()) {
+    game.settings.registerMenu(SR4.namespace, 'xmlImporter', {
+      name: 'sr4.settings.xmlImporter.name',
+      label: 'sr4.settings.xmlImporter.label',
+      hint: 'sr4.settings.xmlImporter.hint',
+      icon: 'fas fa-file-import',
+      type: XmlImporterApp,
+      restricted: true,
+    });
+  }
 
   game.settings.register(SR4.namespace, 'importerEnabledSources', {
     scope: 'world',
@@ -328,11 +331,25 @@ function registerInternalSettings() {
     default: 0,
   });
 
+  game.settings.register(SR4.namespace, 'systemDataMigrationVersion', {
+    scope: 'world',
+    config: false,
+    type: Number,
+    default: 0,
+  });
+
   game.settings.register(SR4.namespace, 'lastSeenSystemVersion', {
     scope: 'world',
     config: false,
     type: String,
     default: '',
+  });
+
+  game.settings.register(SR4.namespace, 'importerMoveNoticeShown', {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: false,
   });
 
   game.settings.register(SR4.namespace, 'itemNameTranslations', {

@@ -95,6 +95,7 @@ export default defineConfig(({ mode }) => {
     },
     resolve: {
       alias: {
+        '@api': path.resolve('src/api'),
         '@config': path.resolve('src/config.js'),
         '@utils': path.resolve('src/utils'),
         '@domains': path.resolve('src/domains'),

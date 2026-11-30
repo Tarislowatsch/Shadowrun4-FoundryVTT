@@ -84,14 +84,30 @@ describe('buildWeaponContext ammo category filtering', () => {
       ],
       ['a1', 'a2'],
     ],
-  ])('%s', (_label, weaponCategory, ammoDefs, expectedIds) => {
-    const items = [
-      makeWeaponItem('w1', 'Ranged Weapon', { category: weaponCategory }),
-      ...ammoDefs.map(([id, category]) => makeAmmoItem(id, { category })),
-    ];
-    const [w] = buildWeaponContext(items);
-    expect(w.availableAmmo.map((a) => a.id)).toEqual(expectedIds);
-  });
+    [
+      'prefers the weapon ammo category over its category',
+      'Assault Rifles',
+      [
+        ['a1', 'Assault Rifles'],
+        ['a2', 'Grenade Launchers'],
+      ],
+      ['a2'],
+      'Grenade Launchers',
+    ],
+  ])(
+    '%s',
+    (_label, weaponCategory, ammoDefs, expectedIds, ammoCategory = '') => {
+      const items = [
+        makeWeaponItem('w1', 'Ranged Weapon', {
+          category: weaponCategory,
+          ammoCategory,
+        }),
+        ...ammoDefs.map(([id, category]) => makeAmmoItem(id, { category })),
+      ];
+      const [w] = buildWeaponContext(items);
+      expect(w.availableAmmo.map((a) => a.id)).toEqual(expectedIds);
+    }
+  );
 });
 
 describe('buildWeaponContext with mods', () => {

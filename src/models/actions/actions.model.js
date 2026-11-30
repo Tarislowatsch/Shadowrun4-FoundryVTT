@@ -1,3 +1,6 @@
+import { migrateActionSystem } from '@models/shared/legacy-system-data.js';
+export { ActionType } from './action-types.js';
+
 const fields = foundry.data.fields;
 
 /** @enum {string} */
@@ -7,12 +10,19 @@ export const ActionCategory = Object.freeze({
 });
 
 /** @type {readonly string[]} */
-const ACTION_CATEGORY_VALUES = Object.freeze(Object.values(ActionCategory));
+export const ACTION_CATEGORY_VALUES = Object.freeze(
+  Object.values(ActionCategory)
+);
 
 export class SR4ActionData extends foundry.abstract.TypeDataModel {
+  static migrateData(source) {
+    migrateActionSystem(source);
+    return super.migrateData(source);
+  }
+
   static defineSchema() {
     return {
-      actionType: new fields.StringField({ initial: 'simple' }),
+      actionType: new fields.StringField({ initial: 'SIMPLE' }),
       category: new fields.StringField({
         initial: '',
         choices: ['', ...ACTION_CATEGORY_VALUES],
@@ -29,18 +39,6 @@ export class SR4ActionData extends foundry.abstract.TypeDataModel {
     };
   }
 }
-
-/**
- * @enum {string}
- * @readonly
- */
-export const ActionType = Object.freeze({
-  /** @type {string} */ FREE: 'sr4.action.actiontype.free',
-  /** @type {string} */ SIMPLE: 'sr4.action.actiontype.simple',
-  /** @type {string} */ COMPLEX: 'sr4.action.actiontype.complex',
-  /** @type {string} */ EXTENDED: 'sr4.action.actiontype.extended',
-  /** @type {string} */ TEST: 'sr4.action.actiontype.test',
-});
 
 /**
  * @enum {string}

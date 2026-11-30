@@ -138,7 +138,7 @@ export function buildRiggerSkillOptions(rigger, action) {
     for (const item of rigger.items) {
       if (
         item.type === 'Skill' &&
-        (item.system.category === 'vehicle' ||
+        (item.system.category === 'VEHICLE' ||
           item.name.toLowerCase().startsWith('pilot')) &&
         (item.system.rating ?? 0) > 0
       ) {

@@ -1,49 +1,54 @@
-import { genericItemSchema, migrateLegacyValue } from '@models/shared';
+import { genericItemSchema } from '@models/shared';
+import { migrateImplantSystem } from '@models/shared/legacy-system-data.js';
 
 const fields = foundry.data.fields;
-/** @type {Record<string, string>} */
-const LEGACY_TYPE_MAP = {
-  cyberware: 'CYBERWARE',
-  bioware: 'BIOWARE',
-  nanoware: 'NANOWARE',
-  geneware: 'GENEWARE',
-};
-
-/** @type {Record<string, string>} */
-const LEGACY_GRADE_MAP = {
-  standard: 'STANDARD',
-  alpha: 'ALPHA',
-  beta: 'BETA',
-  delta: 'DELTA',
-  'second-hand': 'SECOND_HAND',
-};
 
 /**
  * @enum {number}
  * @readonly
  */
 export const GradeEssenceMultipliers = Object.freeze({
-  /** @type {number} */ SECOND_HAND: 1.25,
+  /** @type {number} */ SECOND_HAND: 1.2,
   /** @type {number} */ STANDARD: 1,
+  /** @type {number} */ ALPHA_SECOND_HAND: 0.96,
   /** @type {number} */ ALPHA: 0.8,
   /** @type {number} */ BETA: 0.7,
   /** @type {number} */ DELTA: 0.5,
 });
 
+export const ADAPSIN_ESSENCE_MULTIPLIER = 0.9;
+
+/**
+ * @param {string} grade
+ * @param {boolean} adapsin
+ * @returns {number}
+ */
+export function implantGradeMultiplier(grade, adapsin) {
+  const mult = GradeEssenceMultipliers[grade] ?? 1;
+  return adapsin ? mult * ADAPSIN_ESSENCE_MULTIPLIER : mult;
+}
+
+/**
+ * @param {number} essence
+ * @returns {number}
+ */
+export function roundEssence(essence) {
+  return Math.round(essence * 1000) / 1000;
+}
+
 /**
  * @param {number} essence
  * @param {string} grade
+ * @param {boolean} [adapsin]
  * @returns {number}
  */
-export function essenceAfterGrade(essence, grade) {
-  const mult = GradeEssenceMultipliers[grade] ?? 1;
-  return Math.round((essence ?? 0) * mult * 1000) / 1000;
+export function essenceAfterGrade(essence, grade, adapsin = false) {
+  return roundEssence((essence ?? 0) * implantGradeMultiplier(grade, adapsin));
 }
 
 export class SR4ImplantData extends foundry.abstract.TypeDataModel {
   static migrateData(source) {
-    migrateLegacyValue(source, 'type', LEGACY_TYPE_MAP);
-    migrateLegacyValue(source, 'grade', LEGACY_GRADE_MAP);
+    migrateImplantSystem(source);
     return super.migrateData(source);
   }
 
@@ -55,11 +60,17 @@ export class SR4ImplantData extends foundry.abstract.TypeDataModel {
       capacity: new fields.NumberField({ initial: 0, integer: true }),
       grade: new fields.StringField({ initial: 'STANDARD' }),
       type: new fields.StringField({ initial: 'CYBERWARE' }),
+      adapsin: new fields.BooleanField({ initial: false }),
+      installedModIds: new fields.ArrayField(new fields.StringField()),
     };
   }
 
   prepareDerivedData() {
-    this.essenceActual = essenceAfterGrade(this.essence, this.grade);
+    this.essenceActual = essenceAfterGrade(
+      this.essence,
+      this.grade,
+      this.adapsin && this.type === 'CYBERWARE'
+    );
   }
 }
 
@@ -70,6 +81,7 @@ export class SR4ImplantData extends foundry.abstract.TypeDataModel {
 export const ImplantGrades = Object.freeze({
   /** @type {string} */ SECOND_HAND: 'sr4.implant.grade.secondHand',
   /** @type {string} */ STANDARD: 'sr4.implant.grade.standard',
+  /** @type {string} */ ALPHA_SECOND_HAND: 'sr4.implant.grade.alphaSecondHand',
   /** @type {string} */ ALPHA: 'sr4.implant.grade.alpha',
   /** @type {string} */ BETA: 'sr4.implant.grade.beta',
   /** @type {string} */ DELTA: 'sr4.implant.grade.delta',

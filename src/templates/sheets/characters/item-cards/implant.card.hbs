@@ -39,5 +39,6 @@
       {{ this.system.cost }}
     </span>
   </div>
+  {{> item-card-mods mods=this.installedMods availableMods=this.availableMods addKey="sr4.implant.addOption" modType="Implant"}}
   {{> item-card-actions-effects}}
 </div>

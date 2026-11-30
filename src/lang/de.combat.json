@@ -395,6 +395,7 @@
     },
     "weapon": {
       "ammo": "Munition",
+      "ammoCategory": "Munitionsart",
       "ammoFeed": "Zuführung",
       "ap": "PB",
       "apHalf": "½ Rüstung (effektive Rüstung halbieren)",
@@ -434,6 +435,8 @@
     "weaponmod": {
       "add": "Waffenmod hinzufügen",
       "apBonus": "AP Bonus",
+      "builtInFailed": "Eingebaute Waffenmods konnten nicht eingebaut werden (siehe Konsole).",
+      "builtInMissing": "Eingebaute Waffenmods in keinem Compendium gefunden: {names}",
       "damageBonus": "Schadensbonus",
       "grantsSmartlink": "Gewährt Smartlink",
       "installed": "Installierte Mods",

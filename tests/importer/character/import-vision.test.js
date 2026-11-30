@@ -1,207 +1,185 @@
 import { describe, it, expect } from 'vitest';
 import {
-  mapCharacterMetatype,
   metatypeLookupNames,
+  toImportCharacterMetatype,
 } from '@importer/mappers/index.js';
-import {
-  buildActorData,
-  buildCyberwareVision,
-} from '@importer/character/build-character.js';
-import { findMetatypeTemplate } from '@importer/character/metatype-template.js';
+import { buildImportCharacter } from '@importer/character/build-character.js';
+import { useFakeSystemApi } from '../../helpers/fake-system-api.js';
 
-const elfTemplate = {
-  type: 'Metatype',
-  name: 'Elf',
-  system: {
-    qualities: { positive: ['Low-Light Vision'], negative: [] },
-    powers: [],
-    optionalPowers: [],
-  },
-};
+useFakeSystemApi();
 
 describe('metatypeLookupNames', () => {
-  it('prefers the metavariant over the base metatype', () => {
-    expect(
-      metatypeLookupNames({ metatype: 'Elf', metavariant: 'Night One' })
-    ).toEqual(['Night One', 'Elf']);
+  it.each([
+    {
+      label: 'prefers the metavariant over the base metatype',
+      character: { metatype: 'Elf', metavariant: 'Night One' },
+      expected: ['Night One', 'Elf'],
+    },
+    {
+      label: 'tries the English export name before the localized one',
+      character: { metatype: 'Zwerg', metatype_english: 'Dwarf' },
+      expected: ['Dwarf', 'Zwerg'],
+    },
+    {
+      label: 'maps German base metatypes without an English export name',
+      character: { metatype: 'Zwerg' },
+      expected: ['Dwarf', 'Zwerg'],
+    },
+    {
+      label: 'skips empty names',
+      character: { metatype: 'Troll', metavariant: '' },
+      expected: ['Troll'],
+    },
+  ])('$label', ({ character, expected }) => {
+    expect(metatypeLookupNames(character)).toEqual(expected);
+  });
+});
+
+describe('toImportCharacterMetatype', () => {
+  it('leaves qualities and powers to the template lookup', () => {
+    const source = toImportCharacterMetatype({ metatype: 'Elf' });
+    expect(source).not.toHaveProperty('qualities');
+    expect(source).not.toHaveProperty('powers');
+    expect(source).not.toHaveProperty('optionalPowers');
   });
 
-  it('tries the English export name before the localized one', () => {
+  it('names the template lookup candidates', () => {
     expect(
-      metatypeLookupNames({ metatype: 'Zwerg', metatype_english: 'Dwarf' })
+      toImportCharacterMetatype({ metatype: 'Zwerg' }).templateNames
     ).toEqual(['Dwarf', 'Zwerg']);
   });
 
-  it('maps German base metatypes without an English export name', () => {
-    expect(metatypeLookupNames({ metatype: 'Zwerg' })).toEqual([
-      'Dwarf',
-      'Zwerg',
-    ]);
+  it('maps uppercase attribute limits onto attribute keys', () => {
+    expect(
+      toImportCharacterMetatype({
+        metatype: 'Elf',
+        attributeLimits: {
+          BOD: { min: '1', max: '6', aug: '9' },
+          ESS: { min: '0', max: '6', aug: '6' },
+          bod: { min: '9', max: '9', aug: '9' },
+        },
+      }).attributes
+    ).toEqual({
+      BODY: { min: 1, max: 6, aug: 9 },
+      ESSENCE: { min: 0, max: 6, aug: 6 },
+    });
   });
 
-  it('skips empty names', () => {
-    expect(metatypeLookupNames({ metatype: 'Troll', metavariant: '' })).toEqual(
-      ['Troll']
-    );
+  it('keeps the character guid out of the metatype', () => {
+    expect(
+      toImportCharacterMetatype({ metatype: 'Elf', guid: 'g-char' })
+    ).not.toHaveProperty('key');
+  });
+
+  it('builds the import format', () => {
+    expect(
+      toImportCharacterMetatype({
+        metatype: 'Testmensch',
+        metavariant: 'Testkauz',
+        movement: '10/25',
+        attributeLimits: { AGI: { min: '2', max: '7', aug: '10' } },
+      })
+    ).toEqual({
+      itemType: 'metatype',
+      name: 'Testkauz',
+      baseMetatype: 'Testmensch',
+      attributes: { AGILITY: { min: 2, max: 7, aug: 10 } },
+      movement: '10/25',
+      templateNames: ['Testkauz', 'Testmensch'],
+    });
+  });
+
+  it('returns null without a metatype', () => {
+    expect(toImportCharacterMetatype({ metatype: ' ' })).toBeNull();
+    expect(toImportCharacterMetatype({})).toBeNull();
   });
 });
 
-describe('mapCharacterMetatype', () => {
-  it('keeps empty qualities and powers without a template', () => {
-    const item = mapCharacterMetatype({ metatype: 'Elf' });
-    expect(item.system.qualities).toEqual({ positive: [], negative: [] });
-    expect(item.system.powers).toEqual([]);
+/**
+ * @param {Array<Record<string, unknown>> | undefined} cyberware
+ * @returns {Record<string, boolean>}
+ */
+function cyberwareVision(cyberware) {
+  const { items } = buildImportCharacter({
+    character: { name: 'Testlaeufer', metatype: 'Elf' },
+    items: cyberware ? { cyberware } : {},
+    skills: [],
+  });
+  return Object.fromEntries(
+    items.flatMap((item) => item.vision ?? []).map((mode) => [mode, true])
+  );
+}
+
+describe('cyberware vision', () => {
+  it('treats unnamed cyberware like no cyberware', () => {
+    expect(cyberwareVision([{}])).toEqual(cyberwareVision(undefined));
   });
 
-  it('copies qualities and powers from the template', () => {
-    const item = mapCharacterMetatype({ metatype: 'Elf' }, elfTemplate);
-    expect(item.system.qualities.positive).toEqual(['Low-Light Vision']);
-  });
-});
-
-describe('buildCyberwareVision', () => {
   it('reads vision modes from cyberware and its options', () => {
     expect(
-      buildCyberwareVision({
-        cyberware: [
-          {
-            name: 'Cybereyes Basic System Rating 2',
-            _childNames: [
-              'Image Link',
-              'Flare Compensation',
-              'Thermographic Vision',
-            ],
-          },
-          { name: 'Wired Reflexes Rating 1' },
-        ],
-      })
+      cyberwareVision([
+        {
+          name: 'Cybereyes Basic System Rating 2',
+          _children: [
+            { name: 'Image Link' },
+            { name: 'Flare Compensation' },
+            { name: 'Testsicht', name_english: 'Thermographic Vision' },
+          ],
+        },
+        { name: 'Wired Reflexes Rating 1' },
+      ])
     ).toEqual({ flareCompensation: true, thermographic: true });
   });
 
   it('reads low-light vision from cat eyes exported as cyberware', () => {
     expect(
-      buildCyberwareVision({
-        cyberware: [{ name: "Cat's Eyes", category: 'Basic' }],
-      })
+      cyberwareVision([{ name: "Cat's Eyes", category: 'Basic' }])
     ).toEqual({ lowLight: true });
   });
 
   it('recognises German cyberware names', () => {
     expect(
-      buildCyberwareVision({
-        cyberware: [
-          {
-            name: 'Cyberaugen Stufe 2',
-            _childNames: ['Infrarotsicht', 'Blitzkompensation'],
-          },
-        ],
-      })
+      cyberwareVision([
+        {
+          name: 'Cyberaugen Stufe 2',
+          _children: [{ name: 'Infrarotsicht' }, { name: 'Blitzkompensation' }],
+        },
+      ])
     ).toEqual({ thermographic: true, flareCompensation: true });
   });
 
+  it('ignores cyberware options that are imported as weapons', () => {
+    expect(
+      cyberwareVision([
+        {
+          name: 'Test Arm',
+          _children: [{ name: 'Thermographic Vision', weaponguid: 'g-weapon' }],
+        },
+      ])
+    ).toEqual({});
+  });
+
   it('returns no modes without cyberware', () => {
-    expect(buildCyberwareVision(undefined)).toEqual({});
-  });
-});
-
-describe('buildActorData vision', () => {
-  const parsed = {
-    character: { name: 'Bodyguard', metatype: 'Elf' },
-    items: {
-      cyberware: [
-        { name: 'Cybereyes Rating 1', _childNames: ['Ultrasound Sensor'] },
-      ],
-    },
-    skills: [],
-  };
-
-  it('stores only detected vision modes on the actor', () => {
-    const data = buildActorData(parsed, []);
-    expect(data.system.vision).toEqual({ ultrasound: true });
+    expect(cyberwareVision(undefined)).toEqual({});
   });
 
-  it('fills the metatype item from the template', () => {
-    const data = buildActorData(parsed, [], { metatypeTemplate: elfTemplate });
-    const metatype = data.items.find((item) => item.type === 'Metatype');
-    expect(metatype.system.qualities.positive).toEqual(['Low-Light Vision']);
-  });
-});
-
-describe('findMetatypeTemplate', () => {
-  /**
-   * @param {object[]} entries
-   * @param {string} [packageType]
-   * @param {string} [packageName]
-   * @returns {object}
-   */
-  function makePack(
-    entries,
-    packageType = 'system',
-    packageName = 'shadowrun4e'
-  ) {
-    return {
-      documentName: 'Item',
-      metadata: { packageType, packageName },
-      getIndex: async () => entries,
-      getDocument: async (id) => ({ ...entries.find((e) => e._id === id) }),
-    };
-  }
-
-  it('prefers a world item with a matching name', async () => {
-    const pack = makePack([{ _id: 'p1', type: 'Metatype', name: 'Elf' }]);
-    const result = await findMetatypeTemplate(['Elf'], {
-      items: [elfTemplate],
-      packs: [pack],
+  it('puts the vision modes on the implant that grants them', () => {
+    const { items } = buildImportCharacter({
+      character: { name: 'Bodyguard', metatype: 'Elf' },
+      items: {
+        cyberware: [
+          {
+            name: 'Cybereyes Rating 1',
+            _children: [{ name: 'Ultrasound Sensor' }],
+          },
+        ],
+      },
+      skills: [],
     });
-    expect(result).toBe(elfTemplate);
-  });
-
-  it('falls back to item compendia and checks names in order', async () => {
-    const pack = makePack([
-      { _id: 'p1', type: 'Metatype', name: 'Elf' },
-      { _id: 'p2', type: 'Metatype', name: 'Night One' },
+    expect(items.map(({ name, vision }) => [name, vision])).toEqual([
+      ['Elf', undefined],
+      ['Cybereyes Rating 1', undefined],
+      ['Ultrasound Sensor', ['ultrasound']],
     ]);
-    const result = await findMetatypeTemplate(['Night One', 'Elf'], {
-      items: [],
-      packs: [pack],
-    });
-    expect(result._id).toBe('p2');
-  });
-
-  it('ignores non-metatype entries and other document packs', async () => {
-    const actorPack = { ...makePack([]), documentName: 'Actor' };
-    const pack = makePack([{ _id: 'p1', type: 'Quality', name: 'Elf' }]);
-    const result = await findMetatypeTemplate(['Elf'], {
-      items: [],
-      packs: [actorPack, pack],
-    });
-    expect(result).toBeNull();
-  });
-
-  it('ignores packs from other modules', async () => {
-    const modulePack = makePack(
-      [{ _id: 'm1', type: 'Metatype', name: 'Elf' }],
-      'module',
-      'some-module'
-    );
-    const result = await findMetatypeTemplate(['Elf'], {
-      items: [],
-      packs: [modulePack],
-    });
-    expect(result).toBeNull();
-  });
-
-  it('prefers world packs over the system pack', async () => {
-    const systemPack = makePack([{ _id: 's1', type: 'Metatype', name: 'Elf' }]);
-    const worldPack = makePack(
-      [{ _id: 'w1', type: 'Metatype', name: 'Elf' }],
-      'world',
-      'my-world'
-    );
-    const result = await findMetatypeTemplate(['Elf'], {
-      items: [],
-      packs: [systemPack, worldPack],
-    });
-    expect(result._id).toBe('w1');
   });
 });

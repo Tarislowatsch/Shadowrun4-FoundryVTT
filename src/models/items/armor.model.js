@@ -3,6 +3,12 @@ import { computeArmorDerived } from '@models/shared/weapon-armor-derived';
 
 const fields = foundry.data.fields;
 
+export const ARMOR_STACKING_TYPES = Object.freeze([
+  'standard',
+  'accessory',
+  'formFitting',
+]);
+
 /**
  * @typedef {object} SR4ArmorSystem
  * @property {number} ballisticarmor
@@ -24,7 +30,7 @@ export class SR4ArmorData extends foundry.abstract.TypeDataModel {
       impactarmor: new fields.NumberField({ initial: 0, integer: true }),
       stackingType: new fields.StringField({
         initial: 'standard',
-        choices: ['standard', 'accessory', 'formFitting'],
+        choices: [...ARMOR_STACKING_TYPES],
         blank: false,
       }),
       installedModIds: new fields.ArrayField(new fields.StringField()),

@@ -7,6 +7,22 @@ import {
   SR4RangedWeaponData,
   SR4MeleeWeaponData,
 } from '../src/models/items/weapons.model.js';
+import {
+  MeleeAttackskill,
+  RangedAttackskill,
+} from '../src/models/items/weapon.enums.js';
+
+describe('weapon attack skill default', () => {
+  it.each([
+    [SR4RangedWeaponData, RangedAttackskill],
+    [SR4MeleeWeaponData, MeleeAttackskill],
+  ])('%o defaults to the NONE key of its select', (Model, options) => {
+    const { initial } = Model.defineSchema().attackSkill;
+
+    expect(initial).toBe('NONE');
+    expect(options).toHaveProperty(initial);
+  });
+});
 
 // ---------------------------------------------------------------------------
 // Pure functions
@@ -353,13 +369,13 @@ describe('SR4MeleeWeaponData.prepareDerivedData', () => {
     ],
     [
       'adds unarmedDamageModifier for unarmed weapons',
-      { damage: 4, attackSkill: 'unarmedcombat' },
+      { damage: 4, attackSkill: 'UNARMED' },
       { strength: 5, unarmedDamageModifier: 3 },
       10, // 4 + 3(STR) + 3(unarmed)
     ],
     [
       'ignores unarmedDamageModifier for non-unarmed weapons',
-      { damage: 4, attackSkill: 'blades' },
+      { damage: 4, attackSkill: 'BLADES' },
       { strength: 5, unarmedDamageModifier: 3 },
       7, // 4 + 3(STR), no unarmed mod
     ],

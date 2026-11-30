@@ -5,6 +5,9 @@ const sendDecisionMessageMock = vi.fn();
 const sendCombatSummaryMock = vi.fn();
 const dialogWaitMock = vi.fn();
 const buildSkillOptionsMock = vi.fn().mockReturnValue([]);
+const defaultSoakPoolMock = vi.fn();
+const openSoakDialogMock = vi.fn();
+const requestReactiveDecisionMock = vi.fn();
 
 vi.mock('@utils/templates', () => ({
   TEMPLATES: { magic: { indirectSpellDefense: 'indirect.hbs' } },
@@ -25,7 +28,7 @@ vi.mock('@utils/dialog', () => ({
 
 vi.mock('@utils/rolls', () => ({
   resolveEdgeForRoll: (...args) => resolveEdgeForRollMock(...args),
-  requestReactiveDecision: vi.fn(),
+  requestReactiveDecision: (...args) => requestReactiveDecisionMock(...args),
   DecisionCategory: {},
   DecisionKind: {},
   DecisionRouting: {},
@@ -39,8 +42,8 @@ vi.mock('@domains/combat/flow/apply-damage-flow.js', () => ({
 }));
 
 vi.mock('@domains/combat/dialogs/soak.js', () => ({
-  openSoakDialog: vi.fn(),
-  defaultSoakPool: vi.fn().mockReturnValue(0),
+  openSoakDialog: (...args) => openSoakDialogMock(...args),
+  defaultSoakPool: (...args) => defaultSoakPoolMock(...args),
 }));
 
 vi.mock('@domains/magic/dialogs/resist-actions.js', () => ({
@@ -59,16 +62,23 @@ const { openIndirectSpellDefenseDialog } = await import(
   '../src/domains/magic/dialogs/combat-spell.js'
 );
 
-function makeDefender() {
+function makeDefender(impact = 0, elementResistances = {}) {
   return {
     name: 'Defender',
     getAttribute: (key) => (key === 'REACTION' ? 4 : 3),
     getSkill: () => null,
-    system: { armor: { impact: 0 } },
+    system: { armor: { impact }, elementResistances },
   };
 }
 
 const attacker = { name: 'Caster' };
+const dodgeMiss = {
+  successes: 0,
+  isGlitch: false,
+  rolledDice: 4,
+  edgeUsed: false,
+  messageId: 'msg1',
+};
 const spell = {
   name: 'Lightning Bolt',
   system: { element: 'ELECTRICITY', damageType: 'PHYSICAL' },
@@ -76,6 +86,10 @@ const spell = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  requestReactiveDecisionMock.mockImplementation(async (opts) => {
+    await opts.openDialog();
+    return null;
+  });
   globalThis.ui = { notifications: { info: vi.fn(), warn: vi.fn() } };
   globalThis.foundry.applications = {
     api: { DialogV2: { wait: (...args) => dialogWaitMock(...args) } },
@@ -166,5 +180,85 @@ describe('openIndirectSpellDefenseDialog — Edge on the dodge roll', () => {
 
     expect(resolveEdgeForRollMock).not.toHaveBeenCalled();
     expect(sendDecisionMessageMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('openIndirectSpellDefenseDialog — soak damage type', () => {
+  const plainSpell = {
+    name: 'Clout',
+    system: { element: '', damageType: 'PHYSICAL' },
+  };
+
+  beforeEach(() => {
+    globalThis.game.settings = {
+      get: (_scope, key) =>
+        key === 'combatDefenseWorkflow' || key === 'combatSoakWorkflow',
+    };
+    dialogWaitMock.mockResolvedValue(dodgeMiss);
+    resolveEdgeForRollMock.mockResolvedValue(0);
+  });
+
+  it('soaks physical damage as physical when it exceeds the armor', async () => {
+    const defender = makeDefender(12);
+
+    await openIndirectSpellDefenseDialog(defender, attacker, plainSpell, 3, 4);
+
+    expect(defaultSoakPoolMock).toHaveBeenCalledWith(defender, 6, true, 0);
+    expect(openSoakDialogMock.mock.calls[0][2]).toBe(true);
+  });
+
+  it('soaks physical damage as stun when it equals the armor', async () => {
+    const defender = makeDefender(14);
+
+    await openIndirectSpellDefenseDialog(defender, attacker, plainSpell, 3, 4);
+
+    expect(defaultSoakPoolMock).toHaveBeenCalledWith(defender, 7, false, 0);
+    expect(openSoakDialogMock.mock.calls[0][2]).toBe(false);
+  });
+});
+
+describe('openIndirectSpellDefenseDialog — elemental soak', () => {
+  beforeEach(() => {
+    dialogWaitMock.mockResolvedValue(dodgeMiss);
+    resolveEdgeForRollMock.mockResolvedValue(0);
+  });
+
+  it('hands the electricity hint, effect and stun damage to the damage decision without the soak workflow', async () => {
+    globalThis.game.settings = {
+      get: (_scope, key) => key === 'combatDefenseWorkflow',
+    };
+    const defender = makeDefender(6);
+
+    await openIndirectSpellDefenseDialog(defender, attacker, spell, 3, 4);
+
+    expect(sendDecisionMessageMock).toHaveBeenCalledWith(
+      defender,
+      7,
+      false,
+      'spell',
+      { hint: 'sr4.damage.electricityHint', onApply: expect.any(Function) }
+    );
+  });
+
+  it('offers the soak roll in chat mode with the element armor and resistance', async () => {
+    globalThis.game.settings = {
+      get: (_scope, key) =>
+        key === 'combatDefenseWorkflow' || key === 'combatSoakWorkflow',
+    };
+    const defender = makeDefender(6, {
+      insulation: { element: 'ELECTRICITY', value: 2 },
+    });
+
+    await openIndirectSpellDefenseDialog(defender, attacker, spell, 3, 4);
+
+    expect(requestReactiveDecisionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ chatModeSupported: true })
+    );
+    expect(defaultSoakPoolMock).toHaveBeenCalledWith(defender, 3, false, 2);
+    expect(openSoakDialogMock).toHaveBeenCalledWith(defender, 7, false, 3, {
+      rawArmor: 6,
+      apHalf: true,
+      elementResistance: 2,
+    });
   });
 });

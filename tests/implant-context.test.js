@@ -6,7 +6,12 @@ function makeImplant(id, overrides = {}) {
     _id: id,
     name: `Implant ${id}`,
     type: 'Implant',
-    system: { type: 'CYBERWARE', grade: 'STANDARD', ...overrides },
+    system: {
+      type: 'CYBERWARE',
+      grade: 'STANDARD',
+      installedModIds: [],
+      ...overrides,
+    },
   };
 }
 
@@ -81,6 +86,62 @@ describe('buildImplantContext', () => {
       sensitiveSystem: true,
     });
     expect(implants[0].essenceActualEffective).toBe('4.00');
+  });
+
+  describe('installed options', () => {
+    const sys = { derivedStats: {}, sheetStats: {} };
+    const ids = (list) => list.map((i) => i._id ?? i.id);
+
+    it('lists options inside their parent instead of the top level', () => {
+      const implants = [
+        makeImplant('eyes', { installedModIds: ['optic', 'missing'] }),
+        makeImplant('optic'),
+        makeImplant('ears'),
+      ];
+      const ctx = buildImplantContext(implants, sys);
+
+      expect(ids(ctx.implantsByType[0].items)).toEqual(['eyes', 'ears']);
+      expect(ids(implants[0].installedMods)).toEqual(['optic']);
+      expect(implants[0].installedMods[0].name).toBe('Implant optic');
+    });
+
+    it('offers only free implants that have no options of their own', () => {
+      const implants = [
+        makeImplant('eyes', { installedModIds: ['optic'] }),
+        makeImplant('optic'),
+        makeImplant('arm', { installedModIds: [] }),
+        makeImplant('ears'),
+        makeImplant('legs', { installedModIds: ['plating'] }),
+        makeImplant('plating'),
+      ];
+      buildImplantContext(implants, sys);
+
+      expect(ids(implants[0].availableMods)).toEqual(['arm', 'ears']);
+      expect(ids(implants[3].availableMods)).toEqual(['arm']);
+      expect(implants[1].availableMods).toEqual([]);
+    });
+
+    it('offers only implants of the same kind', () => {
+      const implants = [
+        makeImplant('eyes'),
+        makeImplant('optic'),
+        makeImplant('tone', { type: 'BIOWARE' }),
+      ];
+      buildImplantContext(implants, sys);
+
+      expect(ids(implants[0].availableMods)).toEqual(['optic']);
+      expect(implants[2].availableMods).toEqual([]);
+    });
+
+    it('offers implants again whose only option was deleted', () => {
+      const implants = [
+        makeImplant('eyes'),
+        makeImplant('arm', { installedModIds: ['gone'] }),
+      ];
+      buildImplantContext(implants, sys);
+
+      expect(ids(implants[0].availableMods)).toEqual(['arm']);
+    });
   });
 
   it('leaves essenceActualEffective unchanged without modifiers', () => {

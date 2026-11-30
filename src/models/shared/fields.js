@@ -1,4 +1,5 @@
 import { realmModeField } from './enums';
+import { SR4_ATTRIBUTE_KEYS } from '../attribute.enum.js';
 
 const fields = foundry.data.fields;
 
@@ -142,6 +143,8 @@ export class SR4SheetStatsData extends fields.SchemaField {
  * @property {number} overflowBonus
  * @property {number} woundModBonus
  * @property {number} soakBonus
+ * @property {number} physicalSoakBonus
+ * @property {number} stunSoakBonus
  * @property {number} generalModifier
  * @property {number} attackModifier
  * @property {number} defenseModifier
@@ -182,6 +185,8 @@ export const modifiersField = () =>
       integer: true,
     }),
     soakBonus: new fields.NumberField({ initial: 0, integer: true }),
+    physicalSoakBonus: new fields.NumberField({ initial: 0, integer: true }),
+    stunSoakBonus: new fields.NumberField({ initial: 0, integer: true }),
     skillGroupBonuses: new fields.ObjectField({ initial: {} }),
     skillBonuses: new fields.ObjectField({ initial: {} }),
     spellCategoryBonuses: new fields.ObjectField({ initial: {} }),
@@ -231,11 +236,17 @@ export function summonedEntityFields() {
 export function genericWeaponSchema() {
   return {
     ap: new fields.NumberField({ initial: 0, integer: true }),
-    attackSkill: new fields.StringField({ initial: '' }),
+    attackSkill: new fields.StringField({ initial: 'NONE' }),
     category: new fields.StringField({ initial: '', blank: true }),
     damageType: new fields.StringField({ initial: '' }),
     damage: new fields.NumberField({ initial: 0, integer: true }),
     installedModIds: new fields.ArrayField(new fields.StringField()),
+    builtInMods: new fields.ArrayField(
+      new fields.SchemaField({
+        name: new fields.StringField({ initial: '' }),
+        rating: new fields.NumberField({ initial: 0, integer: true }),
+      })
+    ),
     modSlots: new fields.NumberField({ initial: 6, integer: true }),
   };
 }
@@ -266,6 +277,7 @@ export function descriptionFields({
     result.sourceBookEn = new fields.StringField({ initial: '', blank: true });
     result.nameEn = new fields.StringField({ initial: '', blank: true });
     result.chummerId = new fields.StringField({ initial: '', blank: true });
+    result.sourceId = new fields.StringField({ initial: '', blank: true });
     result.hasCustomName = new fields.BooleanField({ initial: false });
   }
   return result;
@@ -280,23 +292,6 @@ export function qualitiesField() {
     negative: new fields.ArrayField(new fields.StringField()),
   });
 }
-
-/** @type {string[]} */
-export const SR4_ATTRIBUTE_KEYS = Object.freeze([
-  'body',
-  'agility',
-  'reaction',
-  'strength',
-  'charisma',
-  'intuition',
-  'logic',
-  'willpower',
-  'initiative',
-  'edge',
-  'magic',
-  'resonance',
-  'essence',
-]);
 
 /**
  * @param {(key: string) => foundry.data.fields.DataField} fieldFactory

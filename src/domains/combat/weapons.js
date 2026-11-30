@@ -1,4 +1,16 @@
 /**
+ * @param {{ system: { category?: string } }} ammo
+ * @param {{ system: { category?: string, ammoCategory?: string } }} weapon
+ * @returns {boolean}
+ */
+export function ammoFitsWeapon(ammo, weapon) {
+  const weaponCategory =
+    weapon.system?.ammoCategory || weapon.system?.category || '';
+  const ammoCategory = ammo.system?.category ?? '';
+  return !ammoCategory || !weaponCategory || ammoCategory === weaponCategory;
+}
+
+/**
  * @param {import('@documents/index').SR4Actor} actor
  * @param {string} weaponId
  */

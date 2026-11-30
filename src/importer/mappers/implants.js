@@ -1,26 +1,24 @@
 import {
-  GradeEssenceMultipliers,
-  implantEssenceMultiplier,
-} from '@models/index';
-import {
   commerceFields,
   englishOr,
+  importSourceOf,
   lower,
   mappedName,
   parseDecimal,
   parseNumber,
-  sourceOf,
+  pickFixedValue,
 } from './helpers.js';
 
+export const UNNAMED_IMPLANT = 'Unnamed Implant';
+
+const BASE_GRADE = /alpha|beta|delta/;
+const SECOND_HAND_MARKER = /\b(second-?hand|used|gebraucht)\b/;
+const ADAPSIN_MARKER = /adapsin/;
+
 /** @type {Record<string, string>} */
-const CHUMMER_GRADE_MAP = {
-  standard: 'STANDARD',
-  alpha: 'ALPHA',
-  beta: 'BETA',
-  delta: 'DELTA',
-  used: 'SECOND_HAND',
-  'second-hand': 'SECOND_HAND',
-  secondhand: 'SECOND_HAND',
+const SECOND_HAND_GRADES = {
+  STANDARD: 'SECOND_HAND',
+  ALPHA: 'ALPHA_SECOND_HAND',
 };
 
 /**
@@ -28,25 +26,21 @@ const CHUMMER_GRADE_MAP = {
  * @returns {string}
  */
 function normalizeGrade(raw) {
-  const str = lower(raw).replace(/ware$/, '');
-  return CHUMMER_GRADE_MAP[str] ?? 'STANDARD';
-}
-
-/**
- * @param {number} n
- * @returns {number}
- */
-function round3(n) {
-  return Math.round(n * 1000) / 1000;
+  const str = lower(raw);
+  const base = str.match(BASE_GRADE)?.[0].toUpperCase() ?? 'STANDARD';
+  if (!SECOND_HAND_MARKER.test(str)) return base;
+  return SECOND_HAND_GRADES[base] ?? base;
 }
 
 /**
  * @param {unknown} raw
  * @param {number} rating
- * @returns {number}
+ * @param {string} itemName
+ * @param {boolean} strict
+ * @returns {number | null}
  */
-function resolveEssence(raw, rating) {
-  const str = String(raw ?? '')
+function resolveEssence(raw, rating, itemName, strict) {
+  const str = pickFixedValue(String(raw ?? '').trim(), rating)
     .replace(/,/g, '.')
     .trim();
   if (!str) return 0;
@@ -56,58 +50,40 @@ function resolveEssence(raw, rating) {
     str.match(/^(\d*\.?\d+)\s*\*\s*Rating$/i);
   if (match)
     return Math.round((rating || 1) * parseFloat(match[1]) * 100) / 100;
+  const message = `unknown essence "${String(raw)}"`;
+  if (strict) {
+    console.warn(`Implant "${itemName}": ${message}`);
+    return null;
+  }
+  console.warn(`Implant "${itemName}": ${message}, imported with 0`);
   return 0;
 }
 
 /**
- * Chummer exports the final per-item essence (base × grade × quality). Reverse
- * the grade and character-quality multipliers so the stored base `essence`
- * feeds our own pipeline (which re-derives grade and re-applies the quality)
- * without double-counting.
- *
  * @param {Record<string, unknown>} record
- * @param {string} implantType
- * @param {{ biocompatibility?: string, sensitiveSystem?: boolean }} [essenceModifiers]
- * @returns {{ name: string, type: string, system: object }}
+ * @param {'CYBERWARE'|'BIOWARE'} implantType
+ * @param {{ strictEssence?: boolean }} [options]
+ * @returns {object}
  */
-function mapImplant(record, implantType, essenceModifiers = {}) {
+export function toImportImplant(
+  record,
+  implantType,
+  { strictEssence = false } = {}
+) {
   const rating = parseNumber(record.rating, 0);
-  const grade = normalizeGrade(englishOr(record, 'grade'));
-  const finalEssence = resolveEssence(record.ess, rating);
-  const gradeMult = GradeEssenceMultipliers[grade] ?? 1;
-  const qualityMult = implantEssenceMultiplier(implantType, essenceModifiers);
-  const essence = round3(finalEssence / (gradeMult * qualityMult));
+  const rawGrade = englishOr(record, 'grade');
+  const name = mappedName(record, UNNAMED_IMPLANT);
   return {
-    name: mappedName(record, 'Unnamed Implant'),
-    type: 'Implant',
-    system: {
-      essence,
-      capacity: parseNumber(record.capacity, 0),
-      grade,
-      type: implantType,
-      rating,
-      ...commerceFields(record),
-      source: sourceOf(record),
-    },
+    itemType: 'implant',
+    name,
+    implantType,
+    grade: normalizeGrade(rawGrade),
+    adapsin:
+      implantType === 'CYBERWARE' && ADAPSIN_MARKER.test(lower(rawGrade)),
+    essence: resolveEssence(record.ess, rating, name, strictEssence),
+    rating,
+    capacity: parseNumber(record.capacity, 0),
+    commerce: commerceFields(record),
+    source: importSourceOf(record),
   };
-}
-
-/**
- * @param {Record<string, unknown>} record
- * @param {*} [_translations]
- * @param {{ biocompatibility?: string, sensitiveSystem?: boolean }} [essenceModifiers]
- * @returns {{ name: string, type: string, system: object }}
- */
-export function mapCyberware(record, _translations, essenceModifiers) {
-  return mapImplant(record, 'CYBERWARE', essenceModifiers);
-}
-
-/**
- * @param {Record<string, unknown>} record
- * @param {*} [_translations]
- * @param {{ biocompatibility?: string, sensitiveSystem?: boolean }} [essenceModifiers]
- * @returns {{ name: string, type: string, system: object }}
- */
-export function mapBioware(record, _translations, essenceModifiers) {
-  return mapImplant(record, 'BIOWARE', essenceModifiers);
 }

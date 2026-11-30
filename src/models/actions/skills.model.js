@@ -1,6 +1,15 @@
 import { evaluateForceFormula } from '@domains/magic/force-formula.js';
+import { migrateSkillSystem } from '@models/shared/legacy-system-data.js';
+export {
+  ActiveSkillCategories,
+  KnowledgeSkillCategories,
+  SKILL_CATEGORY_KEYS,
+  skillCategoryLabel,
+} from './skill-categories.js';
 
 const fields = foundry.data.fields;
+
+export const SKILL_TYPES = Object.freeze(['active', 'knowledge']);
 
 /**
  * @typedef {object} SR4Skill
@@ -23,6 +32,11 @@ const fields = foundry.data.fields;
  * @property {string} category
  */
 export class SR4SkillData extends foundry.abstract.TypeDataModel {
+  static migrateData(source) {
+    migrateSkillSystem(source);
+    return super.migrateData(source);
+  }
+
   static defineSchema() {
     return {
       description: new fields.StringField({ initial: '' }),
@@ -34,7 +48,7 @@ export class SR4SkillData extends foundry.abstract.TypeDataModel {
       label: new fields.StringField({ initial: '' }),
       rating: new fields.NumberField({ initial: 0, integer: true }),
       ratingFormula: new fields.StringField({ initial: '' }),
-      category: new fields.StringField({ initial: 'misc' }),
+      category: new fields.StringField({ initial: 'MISC' }),
     };
   }
 
@@ -52,32 +66,6 @@ export class SR4SkillData extends foundry.abstract.TypeDataModel {
     this.rating = evaluateForceFormula(this.ratingFormula, force);
   }
 }
-
-export const ActiveSkillCategories = Object.freeze({
-  /** @type {string} */
-  MAGIC: 'sr4.skills.categories.magic',
-
-  /** @type {string} */
-  MATRIX: 'sr4.skills.categories.matrix',
-
-  /** @type {string} */
-  MISC: 'sr4.skills.categories.misc',
-
-  /** @type {string} */
-  PHYSICAL: 'sr4.skills.categories.physical',
-
-  /** @type {string} */
-  RESONANCE: 'sr4.skills.categories.resonance',
-
-  /** @type {string} */
-  SOCIAL: 'sr4.skills.categories.social',
-
-  /** @type {string} */
-  TECHNICAL: 'sr4.skills.categories.technical',
-
-  /** @type {string} */
-  VEHICLE: 'sr4.skills.categories.vehicle',
-});
 
 /**
  * @type {Readonly<Record<string, string>>}
@@ -102,20 +90,3 @@ export const SR4SkillGroupKeys = Object.freeze({
 export const SR4SkillGroupByName = Object.freeze(
   Object.fromEntries(Object.entries(SR4SkillGroupKeys).map(([k, v]) => [v, k]))
 );
-
-export const KnowledgeSkillCategories = Object.freeze({
-  /** @type {string} */
-  ACADEMIC: 'sr4.skills.categories.academic',
-
-  /** @type {string} */
-  HOBBY: 'sr4.skills.categories.hobby',
-
-  /** @type {string} */
-  LANGUAGE: 'sr4.skills.categories.language',
-
-  /** @type {string} */
-  MISC: 'sr4.skills.categories.misc',
-
-  /** @type {string} */
-  STREET: 'sr4.skills.categories.street',
-});

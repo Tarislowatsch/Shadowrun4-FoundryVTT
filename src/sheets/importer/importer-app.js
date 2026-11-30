@@ -2,27 +2,33 @@
 import { TEMPLATES } from '@utils/templates';
 import { extractRecords } from '@importer/xml/parse-xml.js';
 import { buildImportGroups, buildTypeTree } from '@importer/pack/grouping.js';
-import { parseTranslationData } from '@importer/translation/parse-name-translations.js';
-import { buildGuidTranslationMap } from '@importer/translation/reference-pack-translation.js';
-import {
-  buildExistingItemIndex,
-  addToExistingItemIndex,
-} from '@importer/pack/existing-item-match.js';
-import { planGroupImport } from '@importer/pack/plan-group-import.js';
-import {
-  detectLanguageFromFilename,
-  normalizeLangCode,
-} from '@importer/translation/detect-language.js';
-import { openTranslatePackDialog } from '@sheets/importer/translate-pack-dialog.js';
-import { confirmDialog } from '@utils/dialog';
-import {
-  mergeItemNameTranslationEntries,
-  registerItemNameTranslations,
-} from '@utils/item-name-translations.js';
-import { SR4 } from '@config';
+import { systemApi } from '@sheets/importer/system-api.js';
 
-/** @type {number} */
-const CHUNK_SIZE = 100;
+/**
+ * @param {import('@importer/pack/grouping.js').ImportGroup} group
+ * @returns {object[]}
+ */
+function importEntriesOf(group) {
+  return group.records.map((record) => ({
+    ...group.toImport(record),
+    key: String(record.id ?? '').trim(),
+  }));
+}
+
+/**
+ * @param {import('@importer/pack/grouping.js').ImportGroup[]} groups
+ * @returns {Array<import('@importer/pack/grouping.js').ImportGroup[]>}
+ */
+function groupsByPack(groups) {
+  const byPack = new Map();
+  for (const group of groups) {
+    byPack.set(group.compendiumName, [
+      ...(byPack.get(group.compendiumName) ?? []),
+      group,
+    ]);
+  }
+  return [...byPack.values()];
+}
 
 export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicationMixin(
   foundry.applications.api.ApplicationV2
@@ -39,7 +45,7 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
   /** @type {boolean} */
   #importing = false;
 
-  /** @type {import('@importer/translation/parse-name-translations.js').TranslationData | null} */
+  /** @type {import('@domains/translation/parse-name-translations.js').TranslationData | null} */
   #translationData = null;
 
   /** @type {File[]} */
@@ -54,7 +60,7 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
   /** @type {string} */
   #referencePackId = '';
 
-  /** @type {Map<string, import('@importer/translation/reference-pack-translation.js').GuidTranslation> | null} */
+  /** @type {Map<string, import('@domains/translation/reference-pack-translation.js').GuidTranslation> | null} */
   #guidMap = null;
 
   static DEFAULT_OPTIONS = {
@@ -142,7 +148,9 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
       '[data-translation-lang]'
     );
     translationLangInput?.addEventListener('change', (event) => {
-      this.#translationLang = normalizeLangCode(event.target.value);
+      this.#translationLang = systemApi().translation.normalizeLang(
+        event.target.value
+      );
     });
 
     const referencePackSelect = this.element.querySelector(
@@ -278,7 +286,10 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
       ...new Set(this.#groups.map((g) => g.source)),
     ].sort();
 
-    const saved = game.settings.get(SR4.namespace, 'importerEnabledSources');
+    const saved = game.settings.get(
+      systemApi().SYSTEM_ID,
+      'importerEnabledSources'
+    );
     if (saved.length > 0) {
       const available = new Set(this.#availableSources);
       this.#enabledSources = new Set(saved.filter((s) => available.has(s)));
@@ -303,7 +314,7 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
       return;
     }
 
-    this.#translationLang = detectLanguageFromFilename(file.name);
+    this.#translationLang = systemApi().translation.detectLanguage(file.name);
     if (!this.#translationLang) {
       ui.notifications.warn(
         game.i18n.format('sr4.importer.translationLangUnknown', {
@@ -313,7 +324,7 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
     }
 
     try {
-      this.#translationData = parseTranslationData(await file.text());
+      this.#translationData = systemApi().translation.parse(await file.text());
       ui.notifications.info(
         game.i18n.format('sr4.importer.translationLoaded', {
           count: this.#translationData.names.size,
@@ -338,7 +349,7 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
    * @returns {Promise<void>}
    */
   static async #onTranslateExisting() {
-    await openTranslatePackDialog(
+    await systemApi().translation.openTranslateDialog(
       this.#translationData && this.#translationLang
         ? {
             file: this.#selectedTranslationFile,
@@ -366,7 +377,7 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
       return;
     }
 
-    this.#guidMap = await buildGuidTranslationMap(pack);
+    this.#guidMap = await systemApi().translation.loadReferencePack(pack);
     ui.notifications.info(
       game.i18n.format('sr4.importer.referencePackLoaded', {
         count: this.#guidMap.size,
@@ -379,17 +390,12 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
    * @param {string} name
    * @returns {Promise<string>}
    */
-  async #getOrCreateFolder(name, parentId = null) {
+  async #getOrCreateFolder(name) {
     const existing = game.folders.find(
-      (f) =>
-        f.type === 'Compendium' &&
-        f.name === name &&
-        (parentId ? f.folder?.id === parentId : !f.folder)
+      (f) => f.type === 'Compendium' && f.name === name && !f.folder
     );
     if (existing) return existing.id;
-    const data = { name, type: 'Compendium' };
-    if (parentId) data.folder = parentId;
-    const folder = await Folder.create(data);
+    const folder = await Folder.create({ name, type: 'Compendium' });
     return folder?.id ?? null;
   }
 
@@ -432,7 +438,7 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
     const updateExisting =
       this.element.querySelector('[data-update-existing]')?.checked ?? false;
     if (updateExisting) {
-      const confirmed = await confirmDialog({
+      const confirmed = await systemApi().ui.confirmDialog({
         window: { title: game.i18n.localize('sr4.importer.updateExisting') },
         content: `<p>${game.i18n.localize('sr4.importer.updateExistingConfirm')}</p>`,
       });
@@ -453,7 +459,7 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
     };
 
     try {
-      await game.settings.set('shadowrun4e', 'importerEnabledSources', [
+      await game.settings.set(systemApi().SYSTEM_ID, 'importerEnabledSources', [
         ...this.#enabledSources,
       ]);
 
@@ -476,119 +482,68 @@ export class XmlImporterApp extends foundry.applications.api.HandlebarsApplicati
       let created = 0;
       let updated = 0;
       let skipped = 0;
+      let invalidCount = 0;
       let processed = 0;
       setProgress(0);
 
       /** @type {Map<string, string>} */
       const folderCache = new Map();
-      /** @type {Map<string, string>} */
-      const parentFolderCache = new Map();
-      /** @type {Map<string, import('@importer/pack/existing-item-match.js').ExistingItemIndex>} */
-      const existingIndexCache = new Map();
-      /** @type {Record<string, import('@utils/item-name-translations.js').LabelTranslations>} */
-      let translationLabels = {};
+      const itemNames = [];
 
-      for (const group of selected) {
-        let parentId = null;
-        if (group.parentFolder) {
-          if (!parentFolderCache.has(group.parentFolder)) {
-            parentFolderCache.set(
-              group.parentFolder,
-              await this.#getOrCreateFolder(group.parentFolder)
+      try {
+        for (const groups of groupsByPack(selected)) {
+          const [group] = groups;
+          if (!folderCache.has(group.typeLabel)) {
+            folderCache.set(
+              group.typeLabel,
+              await this.#getOrCreateFolder(group.typeLabel)
             );
           }
-          parentId = parentFolderCache.get(group.parentFolder);
-        }
 
-        const folderKey = `${group.parentFolder ?? ''}\0${group.typeLabel}`;
-        if (!folderCache.has(folderKey)) {
-          folderCache.set(
-            folderKey,
-            await this.#getOrCreateFolder(group.typeLabel, parentId)
+          const pack = await this.#getOrCreatePack(
+            group.compendiumName,
+            group.compendiumLabel,
+            folderCache.get(group.typeLabel)
           );
-        }
 
-        const pack = await this.#getOrCreatePack(
-          group.compendiumName,
-          group.compendiumLabel,
-          folderCache.get(folderKey)
-        );
-
-        let known = new Set();
-        if (skipDuplicates) {
-          const index = await pack.getIndex();
-          known = new Set([...index].map((e) => e.name.toLowerCase()));
-        }
-
-        let existingIndex = null;
-        if (updateExisting) {
-          if (!existingIndexCache.has(pack.collection)) {
-            const index = await pack.getIndex({
-              fields: ['system.chummerId', 'system.label', 'system.nameEn'],
-            });
-            existingIndexCache.set(
-              pack.collection,
-              buildExistingItemIndex([...index])
-            );
-          }
-          existingIndex = existingIndexCache.get(pack.collection);
-        }
-
-        const {
-          docs,
-          updates,
-          translationEntries,
-          addedKnownNames,
-          skippedCount,
-        } = planGroupImport(group, {
-          translationData: this.#translationData,
-          lang: this.#translationLang,
-          guidMap: this.#guidMap,
-          existingIndex,
-          skipDuplicates,
-          known,
-        });
-        for (const name of addedKnownNames) known.add(name);
-        skipped += skippedCount;
-        if (translationEntries.length) {
-          translationLabels = mergeItemNameTranslationEntries(
-            translationLabels,
-            translationEntries
-          );
-        }
-
-        for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
-          const createdDocs = await Item.createDocuments(
-            docs.slice(i, i + CHUNK_SIZE),
-            { pack: pack.collection }
-          );
-          if (existingIndex) {
-            for (const doc of createdDocs) {
-              addToExistingItemIndex(existingIndex, doc);
+          const result = await systemApi().import.importToPack(
+            pack,
+            groups.flatMap(importEntriesOf),
+            {
+              updateExisting,
+              skipDuplicates,
+              translations: this.#translationData,
+              lang: this.#translationLang,
+              referenceNames: this.#guidMap,
             }
-          }
+          );
+          created += result.created;
+          updated += result.updated;
+          skipped += result.skipped;
+          invalidCount += result.problems.length;
+          itemNames.push(...result.itemNames);
+          processed += groups.reduce(
+            (sum, { records }) => sum + records.length,
+            0
+          );
+          setProgress(total ? Math.round((processed / total) * 100) : 100);
         }
-        for (let i = 0; i < updates.length; i += CHUNK_SIZE) {
-          await Item.updateDocuments(updates.slice(i, i + CHUNK_SIZE), {
-            pack: pack.collection,
-          });
-        }
-        created += docs.length;
-        updated += updates.length;
-        processed += group.records.length;
-        setProgress(total ? Math.round((processed / total) * 100) : 100);
+      } catch (err) {
+        await systemApi().itemNames.register(itemNames).catch(console.error);
+        throw err;
       }
-
-      await registerItemNameTranslations(
-        Object.entries(translationLabels).map(([label, translations]) => ({
-          label,
-          translations,
-        }))
-      );
+      await systemApi().itemNames.register(itemNames);
 
       ui.notifications.info(
         game.i18n.format('sr4.importer.result', { created, updated, skipped })
       );
+      if (invalidCount) {
+        ui.notifications.warn(
+          game.i18n.format('sr4.importer.invalidItems', {
+            count: invalidCount,
+          })
+        );
+      }
     } catch (err) {
       ui.notifications.error(
         game.i18n.format('sr4.importer.importError', { error: err.message })

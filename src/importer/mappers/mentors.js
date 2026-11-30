@@ -1,19 +1,20 @@
-import { lower, mappedName, parseNumber, sourceOf } from './helpers.js';
-import { SKILL_KEYS } from '@effects/SR4EffectTargets.js';
 import {
-  MENTOR_CATEGORIES,
-  isParagonCategory,
-} from '@models/items/mentor.model.js';
-import { SYSTEM_ID } from '@utils/game/system-id.js';
+  importSourceOf,
+  lower,
+  mappedName,
+  normalizeSkillKey,
+  parseNumber,
+} from './helpers.js';
+import { systemApi } from '@sheets/importer/system-api.js';
 
 /** @type {Readonly<Record<string, string>>} */
 const CATEGORY_ALIASES = Object.freeze({
-  dissonance: 'Disonance',
+  disonance: 'Dissonance',
   tier: 'Animal',
   andere: 'Other',
   toxisch: 'Toxic',
   resonanz: 'Resonance',
-  dissonanz: 'Disonance',
+  dissonanz: 'Dissonance',
 });
 
 /**
@@ -23,7 +24,9 @@ const CATEGORY_ALIASES = Object.freeze({
 function normalizeMentorCategory(raw) {
   const normalized = lower(raw);
   return (
-    MENTOR_CATEGORIES.find((c) => c.toLowerCase() === normalized) ??
+    systemApi().import.vocabulary.mentorCategories.find(
+      (c) => c.toLowerCase() === normalized
+    ) ??
     CATEGORY_ALIASES[normalized] ??
     'Other'
   );
@@ -36,7 +39,7 @@ function normalizeMentorCategory(raw) {
 function attrsOf(element) {
   /** @type {Record<string, string>} */
   const attrs = {};
-  for (const attr of Array.from(element.attributes ?? [])) {
+  for (const attr of Array.from(element.attributes)) {
     attrs[attr.name] = attr.value;
   }
   return attrs;
@@ -48,10 +51,10 @@ function attrsOf(element) {
  * @returns {string | undefined}
  */
 function childText(element, tag) {
-  const child = [...(element.children ?? [])].find(
+  const child = [...element.children].find(
     (c) => c.tagName.toLowerCase() === tag
   );
-  return child ? (child.textContent?.trim() ?? '') : undefined;
+  return child?.textContent;
 }
 
 /**
@@ -76,7 +79,7 @@ export function parseMentorBonusEntries(bonusElement) {
   const entries = [];
   if (!bonusElement) return entries;
 
-  for (const child of bonusElement.children ?? []) {
+  for (const child of bonusElement.children) {
     const tag = child.tagName.toLowerCase();
     const attrs = attrsOf(child);
 
@@ -84,10 +87,7 @@ export function parseMentorBonusEntries(bonusElement) {
       case 'spellcategory': {
         const name = childText(child, 'name') ?? attrs.name ?? '';
         const valText =
-          childText(child, 'val') ??
-          attrs.val ??
-          child.textContent?.trim() ??
-          '0';
+          childText(child, 'val') ?? attrs.val ?? child.textContent;
         entries.push({
           kind: 'spellcategory',
           name: name.trim(),
@@ -98,10 +98,7 @@ export function parseMentorBonusEntries(bonusElement) {
       case 'specificskill': {
         const name = childText(child, 'name') ?? attrs.name ?? '';
         const bonusText =
-          childText(child, 'bonus') ??
-          attrs.bonus ??
-          child.textContent?.trim() ??
-          '0';
+          childText(child, 'bonus') ?? attrs.bonus ?? child.textContent;
         entries.push({
           kind: 'specificskill',
           name: name.trim(),
@@ -110,7 +107,7 @@ export function parseMentorBonusEntries(bonusElement) {
         break;
       }
       case 'damageresistance': {
-        const valueText = child.textContent?.trim() || attrs.val || '0';
+        const valueText = child.textContent.trim() || attrs.val;
         entries.push({
           kind: 'damageresistance',
           value: parseNumber(valueText, 0),
@@ -132,7 +129,7 @@ export function parseMentorBonusEntries(bonusElement) {
         entries.push({
           kind: 'unknown',
           tag,
-          text: child.textContent?.trim() ?? '',
+          text: child.textContent.trim(),
           attrs,
         });
       }
@@ -141,69 +138,90 @@ export function parseMentorBonusEntries(bonusElement) {
   return entries;
 }
 
+/** @type {ReadonlyArray<[string, RegExp[]]>} */
+const TYPED_RESISTANCE_PATTERNS = Object.freeze([
+  [
+    'physicalDamageResistance',
+    [
+      /resist\w*\s+physical\s+damage/i,
+      /gegen\s+körperlichen\s+schaden/i,
+      /résister\s+aux\s+dommages\s+physiques/i,
+      /身体ダメージに対する抵抗/,
+    ],
+  ],
+  [
+    'stunDamageResistance',
+    [
+      /resist\w*\s+stun\s+damage/i,
+      /gegen\s+geistigen\s+schaden/i,
+      /résister\s+aux\s+dommages\s+étourdissants/i,
+      /精神ダメージに対する抵抗/,
+    ],
+  ],
+]);
+
 /**
- * @param {string} name
+ * @param {string} text
  * @returns {string}
  */
-function normalizeSkillKey(name) {
-  return lower(name).replace(/[\s-]/g, '');
+function damageResistanceTarget(text) {
+  const match = TYPED_RESISTANCE_PATTERNS.find(([, patterns]) =>
+    patterns.some((pattern) => pattern.test(text))
+  );
+  return match ? match[0] : 'damageResistance';
 }
 
 /**
- * @param {MentorBonusEntry[]} entries
- * @returns {{ changes: Array<{ key: string, type: string, value: string }>, textOnly: boolean }}
+ * @typedef {{ target: string, key?: string, value: number }} ImportModifier
  */
-export function bonusEntriesToChanges(entries) {
-  /** @type {Array<{ key: string, type: string, value: string }>} */
-  const changes = [];
-  let textOnly = false;
+
+/**
+ * @typedef {object} ResistanceText
+ * @property {string} advantage
+ * @property {string} disadvantage
+ */
+
+/**
+ * @param {MentorBonusEntry[]} entries
+ * @param {ResistanceText} text
+ * @returns {ImportModifier[]}
+ */
+export function bonusEntriesToModifiers(entries, text) {
+  const { skills, spellCategories } = systemApi().import.vocabulary;
+  /** @type {ImportModifier[]} */
+  const modifiers = [];
 
   for (const entry of entries) {
     switch (entry.kind) {
       case 'specificskill': {
         const key = normalizeSkillKey(entry.name);
-        if (SKILL_KEYS.includes(key)) {
-          changes.push({
-            key: `system.modifiers.skillBonuses.${key}`,
-            type: 'add',
-            value: String(entry.bonus),
-          });
-        } else {
-          textOnly = true;
+        if (skills.includes(key)) {
+          modifiers.push({ target: 'skill', key, value: entry.bonus });
         }
         break;
       }
       case 'spellcategory': {
         const key = entry.name.trim().toUpperCase();
-        if (key) {
-          changes.push({
-            key: `system.modifiers.spellCategoryBonuses.${key}`,
-            type: 'add',
-            value: String(entry.val),
-          });
-        } else {
-          textOnly = true;
+        if (spellCategories.includes(key)) {
+          modifiers.push({ target: 'spellCategory', key, value: entry.val });
         }
         break;
       }
       case 'damageresistance': {
-        changes.push({
-          key: 'system.modifiers.soakBonus',
-          type: 'add',
-          value: String(entry.value),
+        const description =
+          entry.value < 0 ? text.disadvantage : text.advantage;
+        modifiers.push({
+          target: damageResistanceTarget(description),
+          value: entry.value,
         });
         break;
       }
-      case 'selectskill':
-      case 'selecttext':
-      case 'unknown':
-      default: {
-        textOnly = true;
-      }
+      default:
+        break;
     }
   }
 
-  return { changes, textOnly };
+  return modifiers;
 }
 
 /**
@@ -222,8 +240,7 @@ export function detachMentorBonusAndChoices(mentorElement) {
   const choices = choicesEl
     ? [...choicesEl.querySelectorAll(':scope > choice')].map((choiceEl) => ({
         set: choiceEl.getAttribute('set') || '1',
-        name:
-          choiceEl.querySelector(':scope > name')?.textContent?.trim() ?? '',
+        name: choiceEl.querySelector(':scope > name')?.textContent.trim() ?? '',
         bonus: parseMentorBonusEntries(
           choiceEl.querySelector(':scope > bonus')
         ),
@@ -241,7 +258,9 @@ export function detachMentorBonusAndChoices(mentorElement) {
  * @returns {boolean}
  */
 export function isParagonRecord(record) {
-  return isParagonCategory(normalizeMentorCategory(record.category));
+  return systemApi().import.vocabulary.paragonCategories.includes(
+    normalizeMentorCategory(record.category)
+  );
 }
 
 /**
@@ -252,72 +271,53 @@ export function isParagonRecord(record) {
  */
 
 /**
- * @param {Record<string, unknown>} record - Includes `_bonus` and `_choices`, attached by `extractMentorRecords`.
- * @returns {{ name: string, type: string, system: object, effects: object[] }}
+ * @param {Record<string, unknown>} record
+ * @returns {object}
  */
-export function mapMentor(record) {
-  const name = mappedName(record, 'Unnamed Mentor Spirit');
-  const category = normalizeMentorCategory(record.category);
+export function toImportMentor(record) {
+  const advantage = String(record.advantage ?? '').trim();
+  const disadvantage = String(record.disadvantage ?? '').trim();
   const bonusEntries = /** @type {MentorBonusEntry[]} */ (record._bonus ?? []);
   const choiceEntries = /** @type {MentorChoiceRecord[]} */ (
     record._choices ?? []
   );
 
-  /** @type {object[]} */
-  const effects = [];
-
-  const { changes: baseChanges } = bonusEntriesToChanges(bonusEntries);
-  if (baseChanges.length > 0) {
-    effects.push({
-      name,
-      img: 'icons/svg/aura.svg',
-      changes: baseChanges,
-      disabled: false,
-      transfer: true,
-    });
-  }
-
-  const choices = choiceEntries.map((choice) => {
-    const { changes: choiceChanges } = bonusEntriesToChanges(
-      choice.bonus ?? []
-    );
-    const hasBonus = choiceChanges.length > 0;
-    if (hasBonus) {
-      effects.push({
-        name: choice.name || name,
-        img: 'icons/svg/aura.svg',
-        changes: choiceChanges,
-        disabled: true,
-        transfer: true,
-        flags: {
-          [SYSTEM_ID]: {
-            mentorChoice: {
-              set: String(choice.set ?? '1'),
-              name: choice.name ?? '',
-            },
-          },
-        },
-      });
-    }
-    return {
-      set: parseNumber(choice.set, 1),
-      name: choice.name ?? '',
-      description: '',
-      hasBonus,
-    };
-  });
-
   return {
-    name,
-    type: 'Mentor',
-    system: {
-      category,
-      advantage: String(record.advantage ?? '').trim(),
-      disadvantage: String(record.disadvantage ?? '').trim(),
-      choices,
-      selectedChoices: {},
-      source: sourceOf(record),
-    },
-    effects,
+    itemType: 'mentor',
+    name: mappedName(record, 'Unnamed Mentor Spirit'),
+    category: normalizeMentorCategory(record.category),
+    advantage,
+    disadvantage,
+    modifiers: bonusEntriesToModifiers(bonusEntries, {
+      advantage,
+      disadvantage,
+    }),
+    choices: uniqueChoices(choiceEntries).map(({ set, name, bonus }) => ({
+      set,
+      name,
+      modifiers: bonusEntriesToModifiers(bonus, {
+        advantage: name,
+        disadvantage: name,
+      }),
+    })),
+    source: importSourceOf(record),
   };
+}
+
+/**
+ * @param {MentorChoiceRecord[]} choiceEntries
+ * @returns {Array<{ set: number, name: string, bonus: MentorBonusEntry[] }>}
+ */
+function uniqueChoices(choiceEntries) {
+  const seen = new Set();
+  const choices = [];
+  for (const choice of choiceEntries) {
+    const name = String(choice.name ?? '').trim();
+    const set = Math.max(1, Math.round(parseNumber(choice.set, 1)));
+    const id = `${set}:${name}`;
+    if (!name || seen.has(id)) continue;
+    seen.add(id);
+    choices.push({ set, name, bonus: choice.bonus ?? [] });
+  }
+  return choices;
 }

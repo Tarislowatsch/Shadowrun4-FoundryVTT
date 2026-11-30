@@ -4,7 +4,7 @@
       "name": "Archery",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "ranged combat",
         "label": "sr4.skills.archery",
@@ -23,7 +23,7 @@
       "name": "Automatics",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "ranged combat",
         "label": "sr4.skills.automatics",
@@ -42,7 +42,7 @@
       "name": "Blades",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "close combat",
         "label": "sr4.skills.blades",
@@ -61,7 +61,7 @@
       "name": "Clubs",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "close combat",
         "label": "sr4.skills.clubs",
@@ -80,7 +80,7 @@
       "name": "Escape-Artist",
       "system": {
         "attribute": "AGILITY",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.escapeartist",
         "rating": 0,
@@ -98,7 +98,7 @@
       "name": "Exotic-Melee-Weapon",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "label": "sr4.skills.exoticmeleeweapon",
         "rating": 0,
@@ -116,7 +116,7 @@
       "name": "Exotic-Ranged-Weapon",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "label": "sr4.skills.exoticrangedweapon",
         "rating": 0,
@@ -134,7 +134,7 @@
       "name": "Forgery",
       "system": {
         "attribute": "AGILITY",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.forgery",
         "rating": 0,
@@ -152,7 +152,7 @@
       "name": "Gunnery",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "label": "sr4.skills.gunnery",
         "rating": 0,
@@ -170,7 +170,7 @@
       "name": "Gymnastics",
       "system": {
         "attribute": "AGILITY",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.gymnastics",
         "rating": 0,
@@ -188,7 +188,7 @@
       "name": "Heavy-Weapons",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "label": "sr4.skills.heavyweapons",
         "rating": 0,
@@ -206,7 +206,7 @@
       "name": "Infiltration",
       "system": {
         "attribute": "AGILITY",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "group": "stealth",
         "label": "sr4.skills.infiltration",
@@ -225,7 +225,7 @@
       "name": "Locksmith",
       "system": {
         "attribute": "AGILITY",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "group": "technical",
         "label": "sr4.skills.locksmith",
@@ -244,7 +244,7 @@
       "name": "Longarms",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "ranged combat",
         "label": "sr4.skills.longarms",
@@ -263,7 +263,7 @@
       "name": "Palming",
       "system": {
         "attribute": "AGILITY",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "group": "stealth",
         "label": "sr4.skills.palming",
@@ -282,7 +282,7 @@
       "name": "Pistols",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "ranged combat",
         "label": "sr4.skills.pistols",
@@ -301,7 +301,7 @@
       "name": "Throwing-Weapons",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "ranged combat",
         "label": "sr4.skills.throwingweapons",
@@ -320,7 +320,7 @@
       "name": "Unarmed-Combat",
       "system": {
         "attribute": "AGILITY",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "close combat",
         "label": "sr4.skills.unarmedcombat",
@@ -339,7 +339,7 @@
       "name": "Diving",
       "system": {
         "attribute": "BODY",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.diving",
         "rating": 0,
@@ -357,7 +357,7 @@
       "name": "Parachuting",
       "system": {
         "attribute": "BODY",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.parachuting",
         "rating": 0,
@@ -375,7 +375,7 @@
       "name": "Dodge",
       "system": {
         "attribute": "REACTION",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "label": "sr4.skills.dodge",
         "rating": 0,
@@ -393,7 +393,7 @@
       "name": "Pilot-Aerospace",
       "system": {
         "attribute": "REACTION",
-        "category": "vehicle",
+        "category": "VEHICLE",
         "description": "",
         "label": "sr4.skills.pilotaerospace",
         "rating": 0,
@@ -411,7 +411,7 @@
       "name": "Pilot-Aircraft",
       "system": {
         "attribute": "REACTION",
-        "category": "vehicle",
+        "category": "VEHICLE",
         "description": "",
         "label": "sr4.skills.pilotaircraft",
         "rating": 0,
@@ -429,7 +429,7 @@
       "name": "Pilot-Anthroform",
       "system": {
         "attribute": "REACTION",
-        "category": "vehicle",
+        "category": "VEHICLE",
         "description": "",
         "label": "sr4.skills.pilotanthroform",
         "rating": 0,
@@ -447,7 +447,7 @@
       "name": "Pilot-Exotic-Vehicle",
       "system": {
         "attribute": "REACTION",
-        "category": "vehicle",
+        "category": "VEHICLE",
         "description": "",
         "label": "sr4.skills.pilotexoticvehicle",
         "rating": 0,
@@ -465,7 +465,7 @@
       "name": "Pilot-Ground-Craft",
       "system": {
         "attribute": "REACTION",
-        "category": "vehicle",
+        "category": "VEHICLE",
         "description": "",
         "label": "sr4.skills.pilotgroundcraft",
         "rating": 0,
@@ -483,7 +483,7 @@
       "name": "Pilot-Watercraft",
       "system": {
         "attribute": "REACTION",
-        "category": "vehicle",
+        "category": "VEHICLE",
         "description": "",
         "label": "sr4.skills.pilotwatercraft",
         "rating": 0,
@@ -501,7 +501,7 @@
       "name": "Climbing",
       "system": {
         "attribute": "STRENGTH",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.climbing",
         "rating": 0,
@@ -519,7 +519,7 @@
       "name": "Running",
       "system": {
         "attribute": "STRENGTH",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.running",
         "rating": 0,
@@ -537,7 +537,7 @@
       "name": "Swimming",
       "system": {
         "attribute": "STRENGTH",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.swimming",
         "rating": 0,
@@ -555,7 +555,7 @@
       "name": "Con",
       "system": {
         "attribute": "CHARISMA",
-        "category": "social",
+        "category": "SOCIAL",
         "description": "",
         "group": "influence",
         "label": "sr4.skills.con",
@@ -574,7 +574,7 @@
       "name": "Etiquette",
       "system": {
         "attribute": "CHARISMA",
-        "category": "social",
+        "category": "SOCIAL",
         "description": "",
         "group": "influence",
         "label": "sr4.skills.etiquette",
@@ -593,7 +593,7 @@
       "name": "Instruction",
       "system": {
         "attribute": "CHARISMA",
-        "category": "social",
+        "category": "SOCIAL",
         "description": "",
         "label": "sr4.skills.instruction",
         "rating": 0,
@@ -611,7 +611,7 @@
       "name": "Intimidation",
       "system": {
         "attribute": "CHARISMA",
-        "category": "social",
+        "category": "SOCIAL",
         "description": "",
         "label": "sr4.skills.intimidation",
         "rating": 0,
@@ -629,7 +629,7 @@
       "name": "Leadership",
       "system": {
         "attribute": "CHARISMA",
-        "category": "social",
+        "category": "SOCIAL",
         "description": "",
         "label": "sr4.skills.leadership",
         "rating": 0,
@@ -647,7 +647,7 @@
       "name": "Negotiation",
       "system": {
         "attribute": "CHARISMA",
-        "category": "social",
+        "category": "SOCIAL",
         "description": "",
         "group": "influence",
         "label": "sr4.skills.negotiation",
@@ -666,7 +666,7 @@
       "name": "Artisan",
       "system": {
         "attribute": "INTUITION",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.artisan",
         "rating": 0,
@@ -684,7 +684,7 @@
       "name": "Assensing",
       "system": {
         "attribute": "INTUITION",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.assensing",
         "rating": 0,
@@ -702,7 +702,7 @@
       "name": "Disguise",
       "system": {
         "attribute": "INTUITION",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.disguise",
         "rating": 0,
@@ -720,7 +720,7 @@
       "name": "Navigation",
       "system": {
         "attribute": "INTUITION",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.navigation",
         "rating": 0,
@@ -738,7 +738,7 @@
       "name": "Perception",
       "system": {
         "attribute": "INTUITION",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.perception",
         "rating": 0,
@@ -756,7 +756,7 @@
       "name": "Shadowing",
       "system": {
         "attribute": "INTUITION",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.shadowing",
         "rating": 0,
@@ -774,7 +774,7 @@
       "name": "Tracking",
       "system": {
         "attribute": "INTUITION",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.tracking",
         "rating": 0,
@@ -792,7 +792,7 @@
       "name": "Aeronautics-Mechanic",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.aeronauticsmechanic",
         "rating": 0,
@@ -810,7 +810,7 @@
       "name": "Arcana",
       "system": {
         "attribute": "LOGIC",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.arcana",
         "rating": 0,
@@ -828,7 +828,7 @@
       "name": "Armorer",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.armorer",
         "rating": 0,
@@ -846,7 +846,7 @@
       "name": "Automotive-Mechanic",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.automotivemechanic",
         "rating": 0,
@@ -864,7 +864,7 @@
       "name": "Chemistry",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.chemistry",
         "rating": 0,
@@ -882,7 +882,7 @@
       "name": "Computer",
       "system": {
         "attribute": "LOGIC",
-        "category": "matrix",
+        "category": "MATRIX",
         "description": "",
         "label": "sr4.skills.computer",
         "rating": 0,
@@ -900,7 +900,7 @@
       "name": "Cybertechnology",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.cybertechnology",
         "rating": 0,
@@ -918,7 +918,7 @@
       "name": "Cybercombat",
       "system": {
         "attribute": "LOGIC",
-        "category": "matrix",
+        "category": "MATRIX",
         "description": "",
         "label": "sr4.skills.cybercombat",
         "rating": 0,
@@ -936,7 +936,7 @@
       "name": "Data-Search",
       "system": {
         "attribute": "LOGIC",
-        "category": "matrix",
+        "category": "MATRIX",
         "description": "",
         "label": "sr4.skills.datasearch",
         "rating": 0,
@@ -954,7 +954,7 @@
       "name": "Demolitions",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.demolitions",
         "rating": 0,
@@ -972,7 +972,7 @@
       "name": "Electronic-Warfare",
       "system": {
         "attribute": "LOGIC",
-        "category": "matrix",
+        "category": "MATRIX",
         "description": "",
         "label": "sr4.skills.electronicwarfare",
         "rating": 0,
@@ -990,7 +990,7 @@
       "name": "Enchanting",
       "system": {
         "attribute": "LOGIC",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.enchanting",
         "rating": 0,
@@ -1008,7 +1008,7 @@
       "name": "First-Aid",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.firstaid",
         "rating": 0,
@@ -1026,7 +1026,7 @@
       "name": "Industrial-Mechanic",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.industrialmechanic",
         "rating": 0,
@@ -1044,7 +1044,7 @@
       "name": "Hacking",
       "system": {
         "attribute": "LOGIC",
-        "category": "matrix",
+        "category": "MATRIX",
         "description": "",
         "label": "sr4.skills.hacking",
         "rating": 0,
@@ -1062,7 +1062,7 @@
       "name": "Hardware",
       "system": {
         "attribute": "LOGIC",
-        "category": "matrix",
+        "category": "MATRIX",
         "description": "",
         "label": "sr4.skills.hardware",
         "rating": 0,
@@ -1080,7 +1080,7 @@
       "name": "Medicine",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.medicine",
         "rating": 0,
@@ -1098,7 +1098,7 @@
       "name": "Nautical-Mechanic",
       "system": {
         "attribute": "LOGIC",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "label": "sr4.skills.nauticalmechanic",
         "rating": 0,
@@ -1116,7 +1116,7 @@
       "name": "Software",
       "system": {
         "attribute": "LOGIC",
-        "category": "matrix",
+        "category": "MATRIX",
         "description": "",
         "label": "sr4.skills.software",
         "rating": 0,
@@ -1134,7 +1134,7 @@
       "name": "Astral-Combat",
       "system": {
         "attribute": "WILLPOWER",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "label": "sr4.skills.astralcombat",
         "rating": 0,
@@ -1152,7 +1152,7 @@
       "name": "Survival",
       "system": {
         "attribute": "WILLPOWER",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "label": "sr4.skills.survival",
         "rating": 0,
@@ -1170,7 +1170,7 @@
       "name": "Banishing",
       "system": {
         "attribute": "MAGIC",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.banishing",
         "rating": 0,
@@ -1188,7 +1188,7 @@
       "name": "Binding",
       "system": {
         "attribute": "MAGIC",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.binding",
         "rating": 0,
@@ -1206,7 +1206,7 @@
       "name": "Counterspelling",
       "system": {
         "attribute": "MAGIC",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.counterspelling",
         "rating": 0,
@@ -1224,7 +1224,7 @@
       "name": "Ritual-Spellcasting",
       "system": {
         "attribute": "MAGIC",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.ritualspellcasting",
         "rating": 0,
@@ -1242,7 +1242,7 @@
       "name": "Spellcasting",
       "system": {
         "attribute": "MAGIC",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.spellcasting",
         "rating": 0,
@@ -1260,7 +1260,7 @@
       "name": "Summoning",
       "system": {
         "attribute": "MAGIC",
-        "category": "magic",
+        "category": "MAGIC",
         "description": "",
         "label": "sr4.skills.summoning",
         "rating": 0,
@@ -1278,7 +1278,7 @@
       "name": "Compiling",
       "system": {
         "attribute": "RESONANCE",
-        "category": "resonance",
+        "category": "RESONANCE",
         "description": "",
         "label": "sr4.skills.compiling",
         "rating": 0,
@@ -1296,7 +1296,7 @@
       "name": "Decompiling",
       "system": {
         "attribute": "RESONANCE",
-        "category": "resonance",
+        "category": "RESONANCE",
         "description": "",
         "label": "sr4.skills.decompiling",
         "rating": 0,
@@ -1314,7 +1314,7 @@
       "name": "Registering",
       "system": {
         "attribute": "RESONANCE",
-        "category": "resonance",
+        "category": "RESONANCE",
         "description": "",
         "label": "sr4.skills.registering",
         "rating": 0,
@@ -1332,7 +1332,7 @@
       "name": "Vettech",
       "system": {
         "attribute": "LOGIC",
-        "category": "combat",
+        "category": "COMBAT",
         "description": "",
         "group": "Animal Husbandry",
         "label": "sr4.skills.vettech",
@@ -1351,7 +1351,7 @@
       "name": "Riding",
       "system": {
         "attribute": "REACTION",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "group": "Animal Husbandry",
         "label": "sr4.skills.riding",
@@ -1370,7 +1370,7 @@
       "name": "Animal Training",
       "system": {
         "attribute": "REACTION",
-        "category": "physical",
+        "category": "PHYSICAL",
         "description": "",
         "group": "Animal Husbandry",
         "label": "sr4.skills.animaltraining",
@@ -1388,7 +1388,7 @@
       "name": "Animal Handling",
       "system": {
         "attribute": "INTUITION",
-        "category": "technical",
+        "category": "TECHNICAL",
         "description": "",
         "group": "Animal Husbandry",
         "label": "sr4.skills.animalhandling",

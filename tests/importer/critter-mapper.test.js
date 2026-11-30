@@ -1,9 +1,129 @@
 import { describe, it, expect } from 'vitest';
-import { mapCritter, mapCritterVariant } from '@importer/mappers/index.js';
+import {
+  toImportCritter,
+  toImportCritterVariant,
+} from '@importer/mappers/index.js';
+import { useFakeSystemApi } from '../helpers/fake-system-api.js';
 
-describe('mapCritter', () => {
+useFakeSystemApi();
+
+describe('toImportCritter', () => {
+  it('builds the import format of a spirit', () => {
+    const data = toImportCritter({
+      name: 'Testgeist',
+      category: 'Spirits',
+      bodmin: 'F+1',
+      edgmin: '2',
+      skills: { skill: [{ '#text': 'Testkunde', rating: 'floor(F/2)' }] },
+      complexforms: { complexform: 'Testform' },
+      source: 'TST',
+      page: '7',
+    });
+    expect(data).toEqual({
+      itemType: 'critter',
+      name: 'Testgeist',
+      category: 'Spirits',
+      actorType: 'spirit',
+      bp: 0,
+      attributes: expect.any(Object),
+      movement: '',
+      qualities: { positive: [], negative: [] },
+      reach: 0,
+      armorBallistic: 0,
+      armorImpact: 0,
+      powers: [],
+      optionalPowers: [],
+      complexForms: ['Testform'],
+      optionalComplexForms: [],
+      skills: [
+        {
+          name: 'Testkunde',
+          rating: 0,
+          ratingFormula: 'floor(F/2)',
+          specialization: '',
+        },
+      ],
+      source: { book: 'TST', page: '7' },
+    });
+    expect(data.attributes.BODY).toEqual({ value: 0, formula: 'F+1' });
+    expect(data.attributes.EDGE).toEqual({ value: 2, formula: '' });
+  });
+
+  it('turns a formula of an npc critter into a value', () => {
+    const data = toImportCritter({
+      name: 'Testdrache',
+      category: 'Dracoforms',
+      bodmin: '6+1D6',
+      skills: { skill: { '#text': 'Testkunde', rating: 'F' } },
+    });
+    expect(data.actorType).toBe('npc');
+    expect(data.attributes.BODY).toEqual({ value: 6, formula: '' });
+    expect(data.skills).toEqual([
+      { name: 'Testkunde', rating: 0, ratingFormula: '', specialization: '' },
+    ]);
+  });
+
+  it('lets a variant override qualities, optional complex forms and skills', () => {
+    const data = toImportCritterVariant(
+      {
+        name: 'Testvariante',
+        qualities: { positive: { quality: 'Testsinn' } },
+        optionalcomplexforms: { complexform: 'Testoption' },
+        skills: { skill: { '#text': 'Testflug', rating: 'F+1' } },
+      },
+      {
+        name: 'Testgeist',
+        category: 'Spirits',
+        qualities: { positive: { quality: 'Testblick' } },
+        skills: { skill: 'Testkunde' },
+      }
+    );
+    expect(data.qualities.positive).toEqual(['Testsinn']);
+    expect(data.optionalComplexForms).toEqual(['Testoption']);
+    expect(data.skills).toEqual([
+      { name: 'Testflug', rating: 0, ratingFormula: 'F+1', specialization: '' },
+    ]);
+  });
+
+  it('names the base template of a variant', () => {
+    expect(
+      toImportCritterVariant(
+        { name: 'Testvariante' },
+        { name: 'Testgeist', category: 'Sprites' }
+      )
+    ).toMatchObject({
+      itemType: 'critter',
+      name: 'Testvariante',
+      baseTemplate: 'Testgeist',
+      actorType: 'sprite',
+    });
+  });
+});
+
+describe('toImportCritter fields', () => {
+  it.each(['F*1.5', 'F+2 (max 6)', 'floor(2)'])(
+    'hands the spirit formula %s to the system unchanged',
+    (bodmin) => {
+      expect(
+        toImportCritter({ name: 'Testgeist', category: 'Spirits', bodmin })
+          .attributes.BODY
+      ).toEqual({ value: 0, formula: bodmin });
+    }
+  );
+
+  it('hands negative values to the system unchanged', () => {
+    const data = toImportCritter({
+      name: 'Testkatze',
+      category: 'Mundane Critters',
+      bodmin: '-1',
+      skills: { skill: { '#text': 'Testkunde', rating: '-2' } },
+    });
+    expect(data.attributes.BODY).toEqual({ value: -1, formula: '' });
+    expect(data.skills[0].rating).toBe(-2);
+  });
+
   it('maps a fixed-stat mundane critter', () => {
-    const item = mapCritter({
+    const item = toImportCritter({
       name: 'Test Beast',
       category: 'Mundane Critters',
       bp: '0',
@@ -51,17 +171,16 @@ describe('mapCritter', () => {
       page: '1',
     });
 
-    expect(item.type).toBe('CritterTemplate');
-    expect(item.system.category).toBe('Mundane Critters');
-    expect(item.system.forceBased).toBe(false);
-    expect(item.system.actorType).toBe('npc');
-    expect(item.system.attributes.body).toEqual({ value: 4, formula: '' });
-    expect(item.system.attributes.agility).toEqual({ value: 5, formula: '' });
-    expect(item.system.movement).toBe('12/40');
+    expect(item.itemType).toBe('critter');
+    expect(item.category).toBe('Mundane Critters');
+    expect(item.actorType).toBe('npc');
+    expect(item.attributes.BODY).toEqual({ value: 4, formula: '' });
+    expect(item.attributes.AGILITY).toEqual({ value: 5, formula: '' });
+    expect(item.movement).toBe('12/40');
   });
 
   it('maps a force-based spirit with formula attributes', () => {
-    const item = mapCritter({
+    const item = toImportCritter({
       name: 'Test Spirit',
       category: 'Spirits',
       bp: '0',
@@ -109,26 +228,19 @@ describe('mapCritter', () => {
       page: '2',
     });
 
-    expect(item.type).toBe('CritterTemplate');
-    expect(item.system.forceBased).toBe(true);
-    expect(item.system.actorType).toBe('spirit');
-    expect(item.system.attributes.body).toEqual({ value: 0, formula: 'F+3' });
-    expect(item.system.attributes.strength).toEqual({
-      value: 0,
-      formula: 'F-1',
-    });
-    expect(item.system.attributes.initiative).toEqual({
+    expect(item.itemType).toBe('critter');
+    expect(item.actorType).toBe('spirit');
+    expect(item.attributes.BODY).toEqual({ value: 0, formula: 'F+3' });
+    expect(item.attributes.STRENGTH).toEqual({ value: 0, formula: 'F-1' });
+    expect(item.attributes.INITIATIVE).toEqual({
       value: 0,
       formula: '(F*2)+2',
     });
-    expect(item.system.attributes.resonance).toEqual({
-      value: 0,
-      formula: '',
-    });
+    expect(item.attributes.RESONANCE).toEqual({ value: 0, formula: '' });
   });
 
   it('maps a sprite category to sprite actorType', () => {
-    const item = mapCritter({
+    const item = toImportCritter({
       name: 'Test Sprite',
       category: 'Sprites',
       bp: '0',
@@ -149,12 +261,12 @@ describe('mapCritter', () => {
       page: '3',
     });
 
-    expect(item.system.actorType).toBe('sprite');
-    expect(item.system.forceBased).toBe(true);
+    expect(item.actorType).toBe('sprite');
+    expect(item.attributes.AGILITY).toEqual({ value: 0, formula: 'F+1' });
   });
 
   it('parses powers from critter record', () => {
-    const item = mapCritter({
+    const item = toImportCritter({
       name: 'Test Paranormal Beast',
       category: 'Paranormal Critters',
       bodmin: '6',
@@ -177,7 +289,7 @@ describe('mapCritter', () => {
       page: '4',
     });
 
-    expect(item.system.powers).toEqual([
+    expect(item.powers).toEqual([
       'Test Power A',
       'Test Power B',
       'Test Power C',
@@ -186,7 +298,7 @@ describe('mapCritter', () => {
   });
 });
 
-describe('mapCritterVariant', () => {
+describe('toImportCritterVariant fields', () => {
   it('inherits parent attributes and overrides variant-specific data', () => {
     const parent = {
       name: 'Test Hive Spirit',
@@ -219,13 +331,140 @@ describe('mapCritterVariant', () => {
       page: '6',
     };
 
-    const item = mapCritterVariant(variant, parent);
+    const item = toImportCritterVariant(variant, parent);
 
     expect(item.name).toBe('Test Variant');
-    expect(item.system.baseTemplate).toBe('Test Hive Spirit');
-    expect(item.system.actorType).toBe('spirit');
-    expect(item.system.forceBased).toBe(true);
-    expect(item.system.attributes.body).toEqual({ value: 0, formula: 'F+3' });
-    expect(item.system.powers).toEqual(['Test Power C', 'Test Power B']);
+    expect(item.baseTemplate).toBe('Test Hive Spirit');
+    expect(item.actorType).toBe('spirit');
+    expect(item.attributes.BODY).toEqual({ value: 0, formula: 'F+3' });
+    expect(item.powers).toEqual(['Test Power C', 'Test Power B']);
+  });
+});
+
+describe('toImportCritter skills', () => {
+  it.each([
+    [undefined, []],
+    [
+      'Test Skill',
+      [
+        {
+          name: 'Test Skill',
+          rating: 0,
+          ratingFormula: '',
+          specialization: '',
+        },
+      ],
+    ],
+    [
+      { skill: { '#text': 'Test Skill', rating: '3' } },
+      [
+        {
+          name: 'Test Skill',
+          rating: 3,
+          ratingFormula: '',
+          specialization: '',
+        },
+      ],
+    ],
+    [
+      [
+        'Test Skill',
+        { '#text': 'Test Craft', rating: '2', spec: 'Test Spec' },
+        '',
+      ],
+      [
+        {
+          name: 'Test Skill',
+          rating: 0,
+          ratingFormula: '',
+          specialization: '',
+        },
+        {
+          name: 'Test Craft',
+          rating: 2,
+          ratingFormula: '',
+          specialization: 'Test Spec',
+        },
+      ],
+    ],
+    [
+      {
+        skill: ['Test Skill', 'Test Craft'],
+        group: { '#text': 'Test Group', rating: '1' },
+        other: 'x',
+      },
+      [
+        {
+          name: 'Test Skill',
+          rating: 0,
+          ratingFormula: '',
+          specialization: '',
+        },
+        {
+          name: 'Test Craft',
+          rating: 0,
+          ratingFormula: '',
+          specialization: '',
+        },
+        {
+          name: 'Test Group',
+          rating: 1,
+          ratingFormula: '',
+          specialization: '',
+        },
+      ],
+    ],
+  ])('normalises skills %j', (skills, expected) => {
+    const item = toImportCritter({
+      name: 'Test Beast',
+      category: 'Mundane Critters',
+      skills,
+    });
+    expect(item.skills).toEqual(expected);
+  });
+});
+
+describe('toImportCritter complex forms', () => {
+  it('keeps a single complex form and optional complex form', () => {
+    const item = toImportCritter({
+      name: 'Test Sprite',
+      category: 'Sprites',
+      complexforms: { complexform: { '#text': 'Test Form', rating: 'F' } },
+      optionalcomplexforms: { complexform: 'Test Option' },
+    });
+    expect(item.complexForms).toEqual(['Test Form']);
+    expect(item.optionalComplexForms).toEqual(['Test Option']);
+  });
+
+  it('lets a variant override a single complex form', () => {
+    const item = toImportCritterVariant(
+      { name: 'Test Variant', complexforms: { complexform: 'Test Form' } },
+      { name: 'Test Sprite', category: 'Sprites' }
+    );
+    expect(item.complexForms).toEqual(['Test Form']);
+  });
+});
+
+describe('toImportCritter skill entry shapes', () => {
+  it('trims names and specs and skips null or nameless entries', () => {
+    const item = toImportCritter({
+      name: 'Test Beast',
+      category: 'Mundane Critters',
+      skills: [
+        null,
+        ' Test Skill ',
+        { rating: '2' },
+        { '#text': 'Test Craft', spec: ' Test Spec ' },
+      ],
+    });
+    expect(item.skills).toEqual([
+      { name: 'Test Skill', rating: 0, ratingFormula: '', specialization: '' },
+      {
+        name: 'Test Craft',
+        rating: 0,
+        ratingFormula: '',
+        specialization: 'Test Spec',
+      },
+    ]);
   });
 });

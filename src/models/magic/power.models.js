@@ -2,6 +2,12 @@ import { genericItemSchema, descriptionFields } from '@models/shared';
 
 const fields = foundry.data.fields;
 
+export const POWER_RATING_MODES = Object.freeze([
+  'none',
+  'rated',
+  'ratedNoCost',
+]);
+
 /**
  * @typedef {'none'|'rated'|'ratedNoCost'} SR4PowerRatingMode
  *
@@ -24,7 +30,7 @@ export class SR4PowerData extends foundry.abstract.TypeDataModel {
       ratingMode: new fields.StringField({
         initial: 'none',
         blank: false,
-        choices: ['none', 'rated', 'ratedNoCost'],
+        choices: [...POWER_RATING_MODES],
       }),
       rating: new fields.NumberField({
         initial: 1,

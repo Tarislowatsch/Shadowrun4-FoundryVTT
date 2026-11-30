@@ -336,7 +336,12 @@ export async function openIndirectSpellDefenseDialog(
     dialogKind: DecisionKind.SOAK,
     routing: DecisionRouting.OWNER,
     chatModeSupported: true,
-    standardPool: defaultSoakPool(defender, effectiveArmor, elementResistance),
+    standardPool: defaultSoakPool(
+      defender,
+      effectiveArmor,
+      isPhysical,
+      elementResistance
+    ),
     openDialog: () =>
       openSoakDialog(defender, baseDamage, isPhysical, effectiveArmor, {
         rawArmor,

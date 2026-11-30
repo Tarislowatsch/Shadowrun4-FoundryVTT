@@ -85,7 +85,7 @@ function extractMetatypeRecords(root) {
 /**
  * Converts a `<mentor>`/`<mentorspirit>` element to a record, enriched with the
  * parsed `_bonus` (MentorBonusEntry[]) and `_choices` (MentorChoiceRecord[])
- * fields that `mapMentor` consumes. Detaches the bonus/choices subtrees before
+ * fields that `toImportMentor` consumes. Detaches the bonus/choices subtrees before
  * `elementToRecord` so they are not flattened into the record.
  *
  * @param {Element} el
@@ -110,6 +110,20 @@ function extractMentorRecords(root) {
 }
 
 /**
+ * @param {string} xmlString
+ * @returns {Document}
+ * @throws {Error} When the XML is malformed.
+ */
+export function parseXmlDocument(xmlString) {
+  const doc = new DOMParser().parseFromString(xmlString, 'application/xml');
+  const error = doc.querySelector('parsererror');
+  if (error) {
+    throw new Error(error.textContent?.trim() || 'Invalid XML document.');
+  }
+  return doc;
+}
+
+/**
  * Parses an XML string into per-tag record arrays. The document root is never
  * inspected, so any container layout is accepted.
  *
@@ -118,11 +132,7 @@ function extractMentorRecords(root) {
  * @throws {Error} When the XML is malformed.
  */
 export function extractRecords(xmlString) {
-  const doc = new DOMParser().parseFromString(xmlString, 'application/xml');
-  const error = doc.querySelector('parsererror');
-  if (error) {
-    throw new Error(error.textContent?.trim() || 'Invalid XML document.');
-  }
+  const doc = parseXmlDocument(xmlString);
 
   /** @type {Record<string, Array<Record<string, unknown>>>} */
   const result = {};

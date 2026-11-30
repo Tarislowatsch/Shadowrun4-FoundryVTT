@@ -32,6 +32,7 @@
         {{> stat-cell name="system.damage" value=system.damage}}
         <td>
           <select name="system.damageType">
+            <option value="" {{#unless system.damageType}}selected{{/unless}}>—</option>
             {{selectOptions damagetypes selected=system.damageType localize=true}}
           </select>
         </td>

@@ -19,7 +19,7 @@ export async function handleDescendantItemPreCreate(actor, data) {
     }
     const tpl = critterTemplates[0];
     const { CritterCreationDialog } = await import(
-      '@sheets/importer/critter-creation-dialog.js'
+      '@domains/summoned-entity/dialogs/critter-creation-dialog.js'
     );
     await CritterCreationDialog.createFromTemplate(tpl.system, tpl.name);
   }

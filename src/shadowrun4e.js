@@ -23,6 +23,7 @@ import {
   SR4ActiveEffectSheet,
 } from '@sheets/index.js';
 import { registerHooks } from '@hooks/index.js';
+import { buildSystemApi } from '@api/system-api.js';
 import {
   handleFreeRoll,
   openActionDialog,
@@ -159,6 +160,10 @@ globalThis.sr4 = {
 registerHooks();
 
 Hooks.once('init', async function () {
+  Object.defineProperty(game.system, 'api', {
+    value: buildSystemApi(),
+    enumerable: true,
+  });
   registerHelpers();
 
   await registerPartials();
@@ -170,7 +175,7 @@ Hooks.once('init', async function () {
     openSourceReference(link.dataset.sr4Source);
   });
 
-  globalThis.sr4 = game.sr4 = Object.assign(game.system, globalThis.sr4);
+  game.sr4 = globalThis.sr4;
 
   CONFIG.SR4 = SR4;
   CONFIG.Actor.documentClass = SR4Actor;

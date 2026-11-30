@@ -1,20 +1,39 @@
 {
   "sr4": {
     "characterImporter": {
-      "ammoLinkError": "Munition für „{name}“ konnte nicht verknüpft werden. Munition kann manuell zugewiesen werden.",
       "button": "Charakter importieren",
       "createError": "Actor konnte nicht erstellt werden: {error}",
       "hint": "Lade eine einzelne Chummer-Charakter-XML hoch, um einen neuen Charakter-Actor zu erstellen.",
       "import": "Charakter importieren",
+      "incomplete": "„{name}“ nur teilweise importiert: Geister, Sprites und Fahrzeuge konnten nicht importiert werden. Details im Chat.",
+      "invalidItemParentSkipped": "{item} (übergeordneter Gegenstand übersprungen)",
       "itemCount": "Gegenstände",
-      "linkedActorError": "Geister/Sprites/Fahrzeuge für „{name}“ konnten nicht importiert werden: {error}",
-      "modLinkError": "Waffenmodifikationen für „{name}“ konnten nicht verknüpft werden. Mods können manuell zugewiesen werden.",
       "parseError": "„{file}“ konnte nicht gelesen werden: {error}",
       "preview": "Vorschau",
+      "problemsInChat": "Probleme: {count}, siehe Chat.",
+      "report": {
+        "ammoNotLinked": "Geladene Munition (manuell zuweisen)",
+        "critterTypeChanged": "Typ geändert – Kräfte und Fertigkeiten prüfen",
+        "invalidItem": "Ungültige Gegenstände übersprungen (Details in der Browser-Konsole)",
+        "linkFailed": "Nicht verknüpft",
+        "linkedActorFailed": "Geister, Sprites und Fahrzeuge nicht importiert",
+        "linkedStepFailed": "Import von Geistern, Sprites und Fahrzeugen abgebrochen",
+        "modsNotLinked": "Eingebaute Mods (manuell zuweisen)",
+        "ownershipFailed": "Spieler nicht als Besitzer eingetragen",
+        "syncFailed": "Nicht aktualisiert",
+        "syncStep": {
+          "create": "Neue Gegenstände",
+          "delete": "Entfernte Gegenstände",
+          "effects": "Effekte von Gegenständen",
+          "update": "Geänderte Gegenstände"
+        },
+        "title": "Import von „{name}“"
+      },
       "skillCount": "Fertigkeiten",
       "success": "Charakter „{name}“ importiert.",
       "title": "Charakter-Importer",
       "updateButton": "Aus Chummer-XML aktualisieren",
+      "updateError": "Actor konnte nicht aktualisiert werden: {error}",
       "updateHint": "Lade eine Chummer-Charakter-XML hoch, um „{name}“ zu aktualisieren. Vorhandene Gegenstände bleiben erhalten, fehlende werden ergänzt, nicht mehr vorhandene werden entfernt.",
       "updateSuccess": "Charakter „{name}“ aktualisiert.",
       "updateTitle": "Charakter aktualisieren",
@@ -39,6 +58,12 @@
       "import": "Importieren",
       "importError": "Import fehlgeschlagen: {error}",
       "importing": "Importiere… {percent}%",
+      "invalidItems": "{count} ungültige Einträge wurden übersprungen. Details stehen in der Browser-Konsole.",
+      "moveNotice": {
+        "link": "sr4-chummer-import auf GitHub",
+        "text": "Der Chummer-Import zieht aus dem System in das Modul sr4-chummer-import. Vorerst funktioniert er noch im System, eine spätere Hauptversion entfernt ihn aber. Installiere und aktiviere das Modul, um weiter Charaktere und Kompendien zu importieren; das System blendet dann seine eigenen Import-Buttons aus.",
+        "title": "Der Importer zieht in ein Modul"
+      },
       "parseError": "„{file}“ konnte nicht gelesen werden: {error}",
       "referencePackHint": "Optional. Wird als Fallback genutzt, um englische Namen über eine passende Chummer-Katalog-GUID aufzulösen, wenn keine Übersetzungsdatei hochgeladen wurde oder ein Name darin keinen Treffer hat. Muss kein englischsprachiges Kompendium sein.",
       "referencePackLabel": "Referenz-Kompendium (optional)",
@@ -48,17 +73,7 @@
       "sourceBooks": "Quellenbücher",
       "sourceBooksHint": "Wähle die Quellenbücher aus, die importiert werden sollen. Die Auswahl wird für zukünftige Importe gespeichert.",
       "title": "XML-Datenimporter",
-      "translatePackAll": "— Alle Kompendien —",
-      "translatePackAllPartial": "{count} Item(s) übersetzt, fehlgeschlagen bei: {failed}",
-      "translatePackAllResult": "{count} Item(s) in {packCount} Kompendien übersetzt.",
       "translatePackButton": "Übersetzen",
-      "translatePackError": "„{pack}“ konnte nicht übersetzt werden: {error}",
-      "translatePackFileLabel": "Übersetzungsdatei",
-      "translatePackLabel": "Kompendium",
-      "translatePackNone": "Keine Welt-Item-Kompendien gefunden.",
-      "translatePackResult": "{count} Item(s) in „{pack}“ übersetzt.",
-      "translatePackTitle": "Übersetzung auf bestehendes Kompendium anwenden",
-      "translatePackUsingFile": "Verwendet die oben bereits hochgeladene Übersetzungsdatei („{file}“, Sprache: {lang}).",
       "translationCount": "Übersetzungen geladen",
       "translationHint": "Lade optional eine Chummer-Sprachdatei (z. B. de_data.xml) hoch, um die importierten Item-Namen zu übersetzen.",
       "translationLangHint": "Aus dem Dateinamen erkannt. Bei Bedarf korrigieren — unter diesem Sprachcode werden die übersetzten Namen oben gespeichert. Denselben Sprachcode verwenden, den Foundry für diese Sprache nutzt (siehe Konfiguration > Sprache), z. B. de, fr, pt-BR.",
@@ -76,7 +91,29 @@
       "flagNamespace": {
         "done": "{count} Effekt(e) in den shadowrun4e-Flag-Namensraum migriert.",
         "failed": "Der shadowrun4e-Flag-Namensraum konnte nicht migriert werden. Details in der Konsole."
+      },
+      "systemData": {
+        "done": "{count} Dokument(e) einmalig im aktuellen Datenformat neu gespeichert.",
+        "failed": "Veraltete Systemdaten konnten nicht migriert werden. Details in der Konsole."
       }
+    },
+    "reimport": {
+      "conflictingDescriptionCancel": "Abbrechen",
+      "conflictingDescriptionConfirm": "Import übernehmen",
+      "conflictingDescriptionHint": "Diese Texte wurden seit dem letzten Import sowohl in Foundry als auch in der Importdatei geändert, oder der Stand des letzten Imports ist unbekannt. Eine Seite geht verloren. Abbrechen ändert nichts.",
+      "conflictingDescriptionKeep": "Foundry behalten",
+      "conflictingDescriptionTitle": "Texte weichen voneinander ab",
+      "removedContactsConfirm": "Kontakte entfernen",
+      "removedContactsHint": "Diese Kontakte fehlen in der Importdatei. Beim Entfernen gehen sie samt Notizen verloren. Behaltene Kontakte werden künftig ohne Rückfrage behalten. Schließen bricht die Aktualisierung ab.",
+      "removedContactsKeep": "Kontakte behalten",
+      "removedContactsTitle": "Fehlende Kontakte entfernen?",
+      "removedLinkedActorsConfirm": "Geister, Sprites und Fahrzeuge entfernen",
+      "removedLinkedActorsHint": "Diese Geister, Sprites und Fahrzeuge stammen aus einem früheren Import und fehlen in der Importdatei. Entfernen löscht sie. Behaltene werden nicht mehr mit dem Import abgeglichen. Schließen bricht die Aktualisierung ab.",
+      "removedLinkedActorsKeep": "Geister, Sprites und Fahrzeuge behalten",
+      "removedLinkedActorsTitle": "Fehlende Geister, Sprites und Fahrzeuge entfernen?",
+      "unflaggedLinkedActorsConfirm": "Auswahl übernehmen",
+      "unflaggedLinkedActorsHint": "Diese Geister, Sprites und Fahrzeuge heißen wie ein Eintrag der Importdatei, sind aber nicht als Import markiert, etwa aus einer älteren Systemversion oder im Spiel beschworen. Angehakte werden mit dem Import abgeglichen und ihre Werte überschrieben. Die anderen bleiben unverändert, und der Eintrag wird zusätzlich neu angelegt. Schließen bricht die Aktualisierung ab.",
+      "unflaggedLinkedActorsTitle": "Vorhandene Geister, Sprites und Fahrzeuge übernehmen?"
     },
     "settings": {
       "ammoTracking": {
@@ -253,6 +290,24 @@
         "label": "Importer öffnen",
         "name": "XML-Datenimporter"
       }
+    },
+    "translation": {
+      "allPacks": "— Alle Kompendien —",
+      "allPartial": "{count} Item(s) übersetzt, fehlgeschlagen bei: {failed}",
+      "allResult": "{count} Item(s) in {packCount} Kompendien übersetzt.",
+      "button": "Übersetzen",
+      "error": "„{pack}“ konnte nicht übersetzt werden: {error}",
+      "fileLabel": "Übersetzungsdatei",
+      "gmOnly": "Nur die Spielleitung kann Kompendien übersetzen.",
+      "langLabel": "Sprachcode der Übersetzung",
+      "langUnknown": "Sprachcode konnte aus „{file}“ nicht erkannt werden. Bitte manuell eingeben.",
+      "none": "Keine Welt-Item-Kompendien gefunden.",
+      "packLabel": "Kompendium",
+      "parseError": "„{file}“ konnte nicht als Übersetzungsdatei gelesen werden: {error}.",
+      "result": "{count} Item(s) in „{pack}“ übersetzt.",
+      "title": "Übersetzung auf bestehendes Kompendium anwenden",
+      "usingFile": "Verwendet die oben bereits hochgeladene Übersetzungsdatei („{file}“, Sprache: {lang}).",
+      "usingTranslation": "Verwendet die bereits geladene Übersetzung (Sprache: {lang})."
     }
   }
 }

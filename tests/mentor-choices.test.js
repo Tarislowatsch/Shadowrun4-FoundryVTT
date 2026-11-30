@@ -178,7 +178,7 @@ describe('buildMentorContext', () => {
     ]);
   });
 
-  it('flags isParagon for Resonance/Disonance categories', () => {
+  it('flags isParagon for Resonance/Dissonance categories', () => {
     const item = {
       name: 'Shooter',
       system: {

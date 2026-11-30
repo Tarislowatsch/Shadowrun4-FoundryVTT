@@ -5,14 +5,14 @@ import {
   baseDerivedStatsFields,
   SR4SheetStatsData,
   modifiersField,
-  migrateLegacyValue,
   realmModeField,
   SIM_MODE_CHOICES,
   visionField,
   visionFromMetatype,
   resolveVision,
 } from '@models/shared';
-import { Traditions } from '@models/magic';
+import { migrateCharacterSystem } from '@models/shared/legacy-system-data.js';
+import { Traditions } from '@models/magic/traditions.js';
 import { computeDerivedStats } from './character-derived-stats.js';
 import { applyDerivedStatsResult } from './derived-stats-helpers.js';
 import { computeArmorStacking } from './armor-stacking';
@@ -239,6 +239,7 @@ export const technomancyField = () =>
  * @property {'Contact' | 'Enemy'} type
  * @property {string} archetype
  * @property {string} notes
+ * @property {boolean} [keepOnReimport]
  */
 
 export const RESISTANCE_ELEMENTS = [
@@ -289,6 +290,7 @@ export const connectionsField = () =>
       }),
       archetype: new fields.StringField({ initial: '' }),
       notes: new fields.StringField({ initial: '' }),
+      keepOnReimport: new fields.BooleanField({ initial: false }),
     })
   );
 
@@ -314,26 +316,7 @@ export const connectionsField = () =>
 
 export class SR4BaseCharacterData extends foundry.abstract.TypeDataModel {
   static migrateData(source) {
-    if (source.technomancer !== undefined) {
-      source.technomancy ??= {};
-      source.technomancy.technomancer = source.technomancer;
-      delete source.technomancer;
-    }
-    if (source.magic?.spiritBindings !== undefined) {
-      source.magic.spiritAffinities ??= source.magic.spiritBindings;
-      delete source.magic.spiritBindings;
-    }
-    if (source.technomancy?.spriteBindings !== undefined) {
-      source.technomancy.spriteAffinities ??= source.technomancy.spriteBindings;
-      delete source.technomancy.spriteBindings;
-    }
-    const traditionMap = {
-      NONE: '',
-      SHAMAN: 'SHAMANIC',
-      WICCA: 'GARDNERIAN_WICCA',
-      CHAOS: 'CHAOS_MAGIC',
-    };
-    migrateLegacyValue(source.magic, 'tradition', traditionMap);
+    migrateCharacterSystem(source);
     return super.migrateData(source);
   }
 

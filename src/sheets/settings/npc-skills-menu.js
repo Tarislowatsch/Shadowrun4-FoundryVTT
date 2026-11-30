@@ -2,6 +2,7 @@
 import { TEMPLATES } from '@utils/templates';
 import { parseNpcDefaultSkills } from './npc-default-skills.js';
 import { normalizeSkillKey } from '@models/actions/skill-lookup.js';
+import { skillCategoryLabel } from '@models/actions/skills.model.js';
 import { SR4 } from '@config';
 
 export class NpcSkillsMenu extends foundry.applications.api.HandlebarsApplicationMixin(
@@ -38,7 +39,7 @@ export class NpcSkillsMenu extends foundry.applications.api.HandlebarsApplicatio
     const categoryMap = new Map();
     for (const entry of index) {
       if (entry.type !== 'Skill') continue;
-      const cat = entry.system?.category ?? 'misc';
+      const cat = entry.system?.category ?? 'MISC';
       if (!categoryMap.has(cat)) categoryMap.set(cat, []);
       categoryMap.get(cat).push({
         id: normalizeSkillKey(entry.name),
@@ -52,7 +53,7 @@ export class NpcSkillsMenu extends foundry.applications.api.HandlebarsApplicatio
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([key, skills]) => ({
           key,
-          label: `sr4.skills.categories.${key}`,
+          label: skillCategoryLabel(key),
           skills: skills.sort((a, b) => a.name.localeCompare(b.name)),
         })),
     };

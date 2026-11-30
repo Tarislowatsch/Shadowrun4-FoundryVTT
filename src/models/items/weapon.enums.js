@@ -106,6 +106,42 @@ export const WeaponCategory = Object.freeze({
 });
 
 /**
+ * @type {Readonly<Partial<Record<keyof typeof WeaponCategory, keyof typeof Attackskill>>>}
+ */
+export const ATTACK_SKILL_BY_CATEGORY = Object.freeze({
+  BLADES: 'BLADES',
+  CLUBS: 'CLUBS',
+  EXOTIC_MELEE_WEAPONS: 'EXOTIC_MELEE',
+  EXOTIC_RANGED_WEAPONS: 'EXOTIC_RANGED',
+  UNARMED: 'UNARMED',
+  BOWS: 'ARCHERY',
+  CROSSBOWS: 'ARCHERY',
+  THROWING_WEAPONS: 'THROWING',
+  TASERS: 'PISTOLS',
+  HOLDOUTS: 'PISTOLS',
+  LIGHT_PISTOLS: 'PISTOLS',
+  HEAVY_PISTOLS: 'PISTOLS',
+  MACHINE_PISTOLS: 'AUTOMATICS',
+  SUBMACHINE_GUNS: 'AUTOMATICS',
+  ASSAULT_RIFLES: 'AUTOMATICS',
+  BATTLE_RIFLES: 'LONGARMS',
+  SPORTS_RIFLES: 'LONGARMS',
+  SNIPER_RIFLES: 'LONGARMS',
+  SHOTGUNS: 'LONGARMS',
+  SPECIAL_WEAPONS: 'HEAVY_WEAPONS',
+  LIGHT_MACHINE_GUNS: 'HEAVY_WEAPONS',
+  MEDIUM_MACHINE_GUNS: 'HEAVY_WEAPONS',
+  HEAVY_MACHINE_GUNS: 'HEAVY_WEAPONS',
+  ASSAULT_CANNONS: 'HEAVY_WEAPONS',
+  FLAMETHROWERS: 'HEAVY_WEAPONS',
+  LASER_WEAPONS: 'HEAVY_WEAPONS',
+  GRENADE_LAUNCHERS: 'HEAVY_WEAPONS',
+  MORTAR_LAUNCHERS: 'HEAVY_WEAPONS',
+  MISSILE_LAUNCHERS: 'HEAVY_WEAPONS',
+  VEHICLE_WEAPONS: 'HEAVY_WEAPONS',
+});
+
+/**
  * @enum {string}
  * @readonly
  */
@@ -126,6 +162,7 @@ export const AmmoCategory = Object.freeze({
   /** @type {string} */ HEAVY_MACHINE_GUNS: 'sr4.category.heavyMachineGuns',
   /** @type {string} */ ASSAULT_CANNONS: 'sr4.category.assaultCannons',
   /** @type {string} */ GRENADE_LAUNCHERS: 'sr4.category.grenadeLaunchers',
+  /** @type {string} */ MORTAR_LAUNCHERS: 'sr4.category.mortarLaunchers',
   /** @type {string} */ MISSILE_LAUNCHERS: 'sr4.category.missileLaunchers',
 });
 

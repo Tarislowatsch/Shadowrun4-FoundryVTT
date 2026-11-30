@@ -1,40 +1,52 @@
 import {
   commerceFields,
   englishOr,
+  importSourceOf,
   mappedName,
   parseNumber,
-  sourceOf,
 } from './helpers.js';
 
-const ACCESSORY_CATEGORIES = new Set(['Helmets', 'Shields']);
+export const UNNAMED_ARMOR = 'Unnamed Armor';
+
+const ACCESSORY_CATEGORY = 'Helmets and Shields';
+
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isPlusSigned(value) {
+  return String(value ?? '')
+    .trim()
+    .startsWith('+');
+}
 
 /**
  * @param {Record<string, unknown>} record
  * @returns {'standard'|'accessory'|'formFitting'}
  */
 function resolveStackingType(record) {
-  const category = englishOr(record, 'category');
-  if (ACCESSORY_CATEGORIES.has(category)) return 'accessory';
-  const name = String(record.name ?? '');
+  const name = englishOr(record, 'name');
   if (/form-fitting/i.test(name)) return 'formFitting';
+  if (isPlusSigned(record.b) || isPlusSigned(record.i)) return 'accessory';
+  if (englishOr(record, 'category') === ACCESSORY_CATEGORY) return 'accessory';
   return 'standard';
 }
 
 /**
- * @param {Record<string, string | string[]>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @param {Record<string, unknown>} record
+ * @returns {object}
  */
-export function mapArmor(record) {
+export function toImportArmor(record) {
   return {
-    name: mappedName(record, 'Unnamed Armor'),
-    type: 'Armor',
-    system: {
-      ballisticarmor: parseNumber(record.b, 0),
-      impactarmor: parseNumber(record.i, 0),
-      stackingType: resolveStackingType(record),
-      capacity: parseNumber(record.armorcapacity, 0),
-      ...commerceFields(record),
-      source: sourceOf(record),
+    itemType: 'armor',
+    name: mappedName(record, UNNAMED_ARMOR),
+    armor: {
+      ballistic: parseNumber(record.b, 0),
+      impact: parseNumber(record.i, 0),
     },
+    stackingType: resolveStackingType(record),
+    capacity: parseNumber(record.armorcapacity, 0),
+    commerce: commerceFields(record),
+    source: importSourceOf(record),
   };
 }

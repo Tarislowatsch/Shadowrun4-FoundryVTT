@@ -82,6 +82,7 @@
       <div class="magic-input">
         <label for="stream">{{localize "sr4.matrix.stream"}}</label>
         <select id="stream" name="system.technomancy.stream" data-dtype="String">
+          <option value="" {{#unless system.technomancy.stream}}selected{{/unless}}>—</option>
           {{selectOptions streams selected=system.technomancy.stream localize=true}}
         </select>
       </div>

@@ -1,9 +1,13 @@
-import { elementToRecord, toMentorRecord } from '../xml/parse-xml.js';
+import {
+  elementToRecord,
+  parseXmlDocument,
+  toMentorRecord,
+} from '../xml/parse-xml.js';
 
 /** @type {Array<[string, string, ((el: Element) => Record<string, unknown>)?]>} [child, container, recordMapper] */
 const COLLECTIONS = [
   ['weapon', 'weapons', parseWeaponRecord],
-  ['armor', 'armors'],
+  ['armor', 'armors', parseArmorRecord],
   ['gear', 'gears'],
   ['spell', 'spells'],
   ['quality', 'qualities'],
@@ -32,7 +36,7 @@ function parseLeafFields(characterEl) {
   const fields = {};
   for (const child of characterEl.children) {
     if (child.children.length === 0) {
-      fields[child.tagName] = child.textContent?.trim() ?? '';
+      fields[child.tagName] = child.textContent.trim();
     }
   }
   return fields;
@@ -50,13 +54,13 @@ function parseAttributes(characterEl) {
   for (const attr of characterEl.querySelectorAll(
     ':scope > attributes > attribute'
   )) {
-    const name = attr.querySelector(':scope > name')?.textContent?.trim();
-    const total = attr.querySelector(':scope > total')?.textContent?.trim();
-    const base = attr.querySelector(':scope > base')?.textContent?.trim();
+    const name = attr.querySelector(':scope > name')?.textContent.trim();
+    const total = attr.querySelector(':scope > total')?.textContent.trim();
+    const base = attr.querySelector(':scope > base')?.textContent.trim();
     if (name) attributes[name] = base ?? total ?? '0';
-    const min = attr.querySelector(':scope > min')?.textContent?.trim();
-    const max = attr.querySelector(':scope > max')?.textContent?.trim();
-    const aug = attr.querySelector(':scope > aug')?.textContent?.trim();
+    const min = attr.querySelector(':scope > min')?.textContent.trim();
+    const max = attr.querySelector(':scope > max')?.textContent.trim();
+    const aug = attr.querySelector(':scope > aug')?.textContent.trim();
     if (name && (min || max || aug)) {
       attributeLimits[name] = {
         min: min ?? '0',
@@ -74,9 +78,11 @@ function parseAttributes(characterEl) {
  */
 function parseWeaponRecord(weaponEl) {
   const record = elementToRecord(weaponEl);
-  const { clips, weaponMods } = parseWeaponAttachments(weaponEl);
-  if (clips) record._clips = clips;
-  if (weaponMods) record._weaponMods = weaponMods;
+  const modEls = [
+    ...weaponEl.querySelectorAll(':scope > mods > weaponmod'),
+    ...weaponEl.querySelectorAll(':scope > accessories > accessory'),
+  ];
+  if (modEls.length) record._weaponMods = modEls.map(elementToRecord);
   return record;
 }
 
@@ -86,58 +92,35 @@ function parseWeaponRecord(weaponEl) {
  */
 function parseCyberwareRecord(cyberwareEl) {
   const record = elementToRecord(cyberwareEl);
-  const childNames = collectChildCyberwareNames(cyberwareEl);
-  if (childNames.length) record._childNames = childNames;
+  const children = collectChildCyberware(cyberwareEl);
+  if (children.length) record._children = children;
   return record;
 }
 
 /**
  * @param {Element} cyberwareEl
- * @param {string[]} [names]
- * @returns {string[]}
+ * @param {Array<Record<string, unknown>>} [records]
+ * @returns {Array<Record<string, unknown>>}
  */
-function collectChildCyberwareNames(cyberwareEl, names = []) {
+function collectChildCyberware(cyberwareEl, records = []) {
   for (const childEl of cyberwareEl.querySelectorAll(
     ':scope > children > cyberware'
   )) {
-    for (const tag of ['name', 'name_english']) {
-      const name = childEl
-        .querySelector(`:scope > ${tag}`)
-        ?.textContent?.trim();
-      if (name) names.push(name);
-    }
-    collectChildCyberwareNames(childEl, names);
+    records.push(elementToRecord(childEl));
+    collectChildCyberware(childEl, records);
   }
-  return names;
+  return records;
 }
 
 /**
- * @param {Element} weaponEl
- * @returns {{ clips?: Array<{ gearGuid: string, count: number }>, weaponMods?: Array<Record<string, unknown>> }}
+ * @param {Element} armorEl
+ * @returns {Record<string, unknown>}
  */
-function parseWeaponAttachments(weaponEl) {
-  const clipEls = [...weaponEl.querySelectorAll(':scope > clips > clip')];
-  const modEls = [
-    ...weaponEl.querySelectorAll(':scope > mods > weaponmod'),
-    ...weaponEl.querySelectorAll(':scope > accessories > accessory'),
-  ];
-  return {
-    clips: clipEls.length
-      ? clipEls
-          .map((clip) => ({
-            gearGuid:
-              clip.querySelector(':scope > id')?.textContent?.trim() ?? '',
-            count:
-              parseInt(
-                clip.querySelector(':scope > count')?.textContent?.trim() ??
-                  '0',
-                10
-              ) || 0,
-          }))
-          .filter((c) => c.gearGuid)
-      : undefined,
-    weaponMods: modEls.length ? modEls.map(elementToRecord) : undefined,
-  };
+function parseArmorRecord(armorEl) {
+  const record = elementToRecord(armorEl);
+  const modEls = [...armorEl.querySelectorAll(':scope > armormods > armormod')];
+  if (modEls.length) record._armorMods = modEls.map(elementToRecord);
+  return record;
 }
 
 /**
@@ -217,12 +200,7 @@ function parseSubActors(characterEl) {
  * @throws {Error} When the XML is malformed or contains no `<character>`.
  */
 export function extractCharacter(xmlString) {
-  const doc = new DOMParser().parseFromString(xmlString, 'application/xml');
-  const error = doc.querySelector('parsererror');
-  if (error) {
-    throw new Error(error.textContent?.trim() || 'Invalid XML document.');
-  }
-
+  const doc = parseXmlDocument(xmlString);
   const characterEl = doc.querySelector('character');
   if (!characterEl) throw new Error('No <character> element found.');
 

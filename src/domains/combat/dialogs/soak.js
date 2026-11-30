@@ -9,21 +9,102 @@ import {
 
 /**
  * @param {import('@documents/index').SR4Actor} defender
+ * @returns {number}
+ */
+function soakBody(defender) {
+  if (defender.type === 'vehicle') {
+    return /** @type {any} */ (defender).system?.effectiveBody ?? 0;
+  }
+  return defender.getAttribute('BODY') ?? 0;
+}
+
+/**
+ * @param {import('@documents/index').SR4Actor} defender
+ * @param {boolean} isPhysical
+ * @returns {{ key: string, label: string, value: number }[]}
+ */
+function soakBonusParts(defender, isPhysical) {
+  const modifiers = /** @type {any} */ (defender).system.modifiers;
+  const typedKey = isPhysical ? 'physicalSoakBonus' : 'stunSoakBonus';
+  return ['soakBonus', typedKey]
+    .map((key) => ({
+      key,
+      label: `sr4.bonus.${key}`,
+      value: modifiers?.[key] ?? 0,
+    }))
+    .filter((part) => part.value !== 0);
+}
+
+/**
+ * @param {import('@documents/index').SR4Actor} defender
+ * @param {boolean} isPhysical
+ * @returns {number}
+ */
+function soakBonusFor(defender, isPhysical) {
+  return soakBonusParts(defender, isPhysical).reduce(
+    (sum, part) => sum + part.value,
+    0
+  );
+}
+
+/**
+ * @param {import('@documents/index').SR4Actor} defender
+ * @param {'ballistic' | 'impact'} armor
+ * @returns {{ key: string, label: string, value: number }}
+ */
+function armorPart(defender, armor) {
+  const system = /** @type {any} */ (defender).system;
+  if (defender.type === 'vehicle') {
+    return {
+      key: 'armor',
+      label: 'sr4.vehicle.armor',
+      value: system.effectiveArmor ?? 0,
+    };
+  }
+  return armor === 'ballistic'
+    ? {
+        key: 'armorBallistic',
+        label: 'sr4.armor.ballisticarmor',
+        value: system.armor?.ballistic ?? 0,
+      }
+    : {
+        key: 'armorImpact',
+        label: 'sr4.armor.impactarmor',
+        value: system.armor?.impact ?? 0,
+      };
+}
+
+/**
+ * @param {import('@documents/index').SR4Actor} defender
+ * @param {'ballistic' | 'impact' | null} armor
+ * @param {boolean} isPhysical
+ * @returns {{ key: string, label: string, value: number }[]}
+ */
+export function soakPoolParts(defender, armor, isPhysical) {
+  const parts = [
+    defender.type === 'vehicle'
+      ? { key: 'body', label: 'sr4.vehicle.body', value: soakBody(defender) }
+      : { key: 'BODY', label: 'sr4.stats.BODY', value: soakBody(defender) },
+  ];
+  if (armor) parts.push(armorPart(defender, armor));
+  return [...parts, ...soakBonusParts(defender, isPhysical)];
+}
+
+/**
+ * @param {import('@documents/index').SR4Actor} defender
  * @param {number} effectiveArmor
+ * @param {boolean} isPhysical
  * @param {number} [elementResistance]
  * @returns {number}
  */
 export function defaultSoakPool(
   defender,
   effectiveArmor,
+  isPhysical,
   elementResistance = 0
 ) {
-  const sys = /** @type {any} */ (defender).system;
-  const body =
-    defender.type === 'vehicle'
-      ? (sys?.effectiveBody ?? sys?.body ?? 0)
-      : (defender.getAttribute('BODY') ?? 0);
-  const soakBonus = sys?.modifiers?.soakBonus ?? 0;
+  const body = soakBody(defender);
+  const soakBonus = soakBonusFor(defender, isPhysical);
   return Math.max(0, body + effectiveArmor + soakBonus + elementResistance);
 }
 
@@ -42,14 +123,14 @@ export async function openSoakDialog(
   effectiveArmor,
   { rawArmor, ap, apHalf, elementResistance = 0 } = {}
 ) {
-  const sys = /** @type {any} */ (defender).system;
-  const body =
-    defender.type === 'vehicle'
-      ? (sys?.effectiveBody ?? sys?.body ?? 0)
-      : (defender.getAttribute('BODY') ?? 0);
-  const soakBonus =
-    /** @type {any} */ (defender).system?.modifiers?.soakBonus ?? 0;
-  const soakPool = defaultSoakPool(defender, effectiveArmor, elementResistance);
+  const body = soakBody(defender);
+  const soakBonus = soakBonusFor(defender, isPhysical);
+  const soakPool = defaultSoakPool(
+    defender,
+    effectiveArmor,
+    isPhysical,
+    elementResistance
+  );
   // Wound modifiers do not apply to Damage Resistance tests (SR4 p.163)
   const params = createDialogParameters(defender, soakPool, undefined, {
     ignoreModifiers: true,

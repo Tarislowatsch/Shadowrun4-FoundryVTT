@@ -1,37 +1,25 @@
 import {
+  asList,
   englishOr,
+  importSourceOf,
   mappedName,
   normalizeMode,
   parseAmmo,
   parseDamage,
   parseNumber,
-  sourceOf,
 } from './helpers.js';
 import {
-  CATEGORY_TO_ATTACKSKILL,
   CATEGORY_TO_DAMAGETYPE,
   XML_CATEGORY_TO_ENUM,
   dt,
 } from './constants.js';
+import { systemApi } from '@sheets/importer/system-api.js';
+
+export const UNNAMED_WEAPON = 'Unnamed Weapon';
 
 /**
  * @typedef {Record<string, string | string[]>} StatblockRecord
  */
-
-/**
- * @typedef {object} MappedItem
- * @property {string} name
- * @property {string} type
- * @property {object} system
- */
-
-/**
- * @param {string} [category]
- * @returns {string}
- */
-function attackSkillFor(category) {
-  return CATEGORY_TO_ATTACKSKILL[category ?? ''] ?? 'NONE';
-}
 
 /**
  * Ein expliziter Element-Suffix im Schadensstring (z. B. "(e)") gewinnt.
@@ -48,60 +36,116 @@ function resolveDamageType(category, parsedType) {
 
 /**
  * @param {StatblockRecord} record
- * @returns {MappedItem}
+ * @returns {Array<{ name: string, rating: number }>}
  */
-export function mapMeleeWeapon(record) {
+export function builtInModsOf(record) {
+  return [
+    ...asList(record.mods, 'mod'),
+    ...asList(record.accessories, 'accessory'),
+  ]
+    .map((entry) =>
+      typeof entry === 'string'
+        ? { name: entry.trim(), rating: 0 }
+        : {
+            name: String(entry?.['#text'] ?? '').trim(),
+            rating: parseNumber(entry?.rating, 0),
+          }
+    )
+    .filter((mod) => mod.name);
+}
+
+/**
+ * @param {StatblockRecord} record
+ * @param {'melee'|'ranged'} kind
+ * @returns {object}
+ */
+function importWeaponBase(record, kind) {
   const category = englishOr(record, 'category');
   const parsed = parseDamage(/** @type {string} */ (record.damage));
   return {
-    name: mappedName(record, 'Unnamed Weapon'),
-    type: 'Melee Weapon',
-    system: {
-      damage: parsed.damage,
-      damageType: resolveDamageType(category, parsed.damageType),
-      ap: parseNumber(record.ap, 0),
-      attackSkill: attackSkillFor(category),
-      category: XML_CATEGORY_TO_ENUM[category] ?? '',
-      reach: parseNumber(record.reach, 0),
-      noStrengthBonus: !parsed.strengthBased,
-      source: sourceOf(record),
+    itemType: 'weapon',
+    kind,
+    name: mappedName(record, UNNAMED_WEAPON),
+    category: XML_CATEGORY_TO_ENUM[category] ?? '',
+    damage: {
+      value: parsed.damage,
+      type: resolveDamageType(category, parsed.damageType),
+      strengthBased: parsed.strengthBased,
     },
+    ap: parseNumber(record.ap, 0),
+    builtInMods: builtInModsOf(record),
+    source: importSourceOf(record),
   };
 }
 
 /**
  * @param {StatblockRecord} record
- * @returns {MappedItem}
+ * @returns {object}
  */
-export function mapRangedWeapon(record) {
-  const category = englishOr(record, 'category');
-  const parsed = parseDamage(/** @type {string} */ (record.damage));
+export function toImportMeleeWeapon(record) {
+  return {
+    ...importWeaponBase(record, 'melee'),
+    melee: { reach: parseNumber(record.reach, 0) },
+  };
+}
+
+/**
+ * @param {StatblockRecord} record
+ * @param {string} category
+ * @returns {string}
+ */
+function ammoCategoryFor(record, category) {
+  const raw =
+    englishOr(record, 'ammocategory') || category.replace(/^Cyberware /, '');
+  const key = XML_CATEGORY_TO_ENUM[raw] ?? '';
+  const isDistinct = key !== (XML_CATEGORY_TO_ENUM[category] ?? '');
+  return isDistinct &&
+    systemApi().import.vocabulary.ammoCategories.includes(key)
+    ? key
+    : '';
+}
+
+/**
+ * @param {string} raw
+ * @param {string} weaponName
+ * @returns {string}
+ */
+function shootingModeOf(raw, weaponName) {
+  const mode = normalizeMode(raw);
+  if (systemApi().import.vocabulary.shootingModes.includes(mode)) return mode;
+  if (mode) {
+    console.warn(`Unknown firing mode "${raw}" on weapon "${weaponName}"`);
+  }
+  return '';
+}
+
+/**
+ * @param {StatblockRecord} record
+ * @returns {object}
+ */
+export function toImportRangedWeapon(record) {
   const { capacity, feed } = parseAmmo(/** @type {string} */ (record.ammo));
   return {
-    name: mappedName(record, 'Unnamed Weapon'),
-    type: 'Ranged Weapon',
-    system: {
-      damage: parsed.damage,
-      damageType: resolveDamageType(category, parsed.damageType),
-      ap: parseNumber(record.ap, 0),
-      attackSkill: attackSkillFor(category),
-      category: XML_CATEGORY_TO_ENUM[category] ?? '',
-      mode: normalizeMode(/** @type {string} */ (record.mode)),
+    ...importWeaponBase(record, 'ranged'),
+    ranged: {
+      mode: shootingModeOf(
+        /** @type {string} */ (record.mode),
+        String(record.name ?? '')
+      ),
       rc: parseNumber(record.rc, 0),
-      maxAmmo: capacity,
-      currentAmmo: capacity,
-      ammoFeed: feed,
-      smartlink: false,
-      source: sourceOf(record),
+      ammo: { capacity, feed },
+      ammoCategory: ammoCategoryFor(record, englishOr(record, 'category')),
     },
   };
 }
 
 /**
  * @param {StatblockRecord} record
- * @returns {MappedItem}
+ * @returns {object}
  */
-export function mapWeapon(record) {
+export function toImportWeapon(record) {
   const type = String(record.type ?? '').toLowerCase();
-  return type === 'melee' ? mapMeleeWeapon(record) : mapRangedWeapon(record);
+  return type === 'melee'
+    ? toImportMeleeWeapon(record)
+    : toImportRangedWeapon(record);
 }

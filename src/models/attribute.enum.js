@@ -28,3 +28,20 @@ export const SR4Attributes = Object.freeze({
   /** @type {string} */
   ESSENCE: 'sr4.attributeAbr.essence',
 });
+
+/** @type {string[]} */
+export const SR4_ATTRIBUTE_KEYS = Object.freeze([
+  'body',
+  'agility',
+  'reaction',
+  'strength',
+  'charisma',
+  'intuition',
+  'logic',
+  'willpower',
+  'initiative',
+  'edge',
+  'magic',
+  'resonance',
+  'essence',
+]);

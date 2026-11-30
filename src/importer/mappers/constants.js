@@ -1,97 +1,58 @@
-import {
-  WeaponCategory,
-  Attackskill,
-  DamageTypes,
-} from '@models/items/weapon.enums.js';
-import { SR4Attributes } from '@models/attribute.enum.js';
+/** @type {Readonly<Record<string, string>>} */
+export const dt = Object.freeze({
+  PHYSICAL: 'PHYSICAL',
+  STUN: 'STUN',
+  ELECTRICITY: 'ELECTRICITY',
+  FIRE: 'FIRE',
+  LASER: 'LASER',
+  ACID: 'ACID',
+  ICE: 'ICE',
+});
 
-/**
- * @param {Record<string, string>} enumObj
- * @returns {Record<string, string>}
- */
-function keyMap(enumObj) {
-  return Object.fromEntries(Object.keys(enumObj).map((k) => [k, k]));
-}
-
-const wc = keyMap(WeaponCategory);
-const as = keyMap(Attackskill);
-export const dt = keyMap(DamageTypes);
-const attr = keyMap(SR4Attributes);
-
-/**
- * @type {Record<string, string>}
- */
-export const CATEGORY_TO_ATTACKSKILL = {
-  Blades: as.BLADES,
-  Clubs: as.CLUBS,
-  'Exotic Melee Weapons': as.EXOTIC_MELEE,
-  'Exotic Ranged Weapons': as.EXOTIC_RANGED,
-  Unarmed: as.UNARMED,
-  Bows: as.ARCHERY,
-  Crossbows: as.ARCHERY,
-  'Throwing Weapons': as.THROWING,
-  Tasers: as.PISTOLS,
-  Holdouts: as.PISTOLS,
-  'Light Pistols': as.PISTOLS,
-  'Heavy Pistols': as.PISTOLS,
-  'Machine Pistols': as.AUTOMATICS,
-  'Submachine Guns': as.AUTOMATICS,
-  'Assault Rifles': as.AUTOMATICS,
-  'Battle Rifles': as.LONGARMS,
-  'Sports Rifles': as.LONGARMS,
-  'Sniper Rifles': as.LONGARMS,
-  Shotguns: as.LONGARMS,
-  'Special Weapons': as.HEAVY_WEAPONS,
-  'Light Machine Guns': as.HEAVY_WEAPONS,
-  'Medium Machine Guns': as.HEAVY_WEAPONS,
-  'Heavy Machine Guns': as.HEAVY_WEAPONS,
-  'Assault Cannons': as.HEAVY_WEAPONS,
-  Flamethrowers: as.HEAVY_WEAPONS,
-  'Laser Weapons': as.HEAVY_WEAPONS,
-  'Grenade Launchers': as.HEAVY_WEAPONS,
-  'Mortar Launchers': as.HEAVY_WEAPONS,
-  'Missile Launchers': as.HEAVY_WEAPONS,
-  'Vehicle Weapons': as.HEAVY_WEAPONS,
-};
+/** @type {ReadonlyArray<[xmlCategory: string, category: string]>} */
+const WEAPON_CATEGORIES = [
+  ['Blades', 'BLADES'],
+  ['Clubs', 'CLUBS'],
+  ['Exotic Melee Weapons', 'EXOTIC_MELEE_WEAPONS'],
+  ['Exotic Ranged Weapons', 'EXOTIC_RANGED_WEAPONS'],
+  ['Unarmed', 'UNARMED'],
+  ['Bows', 'BOWS'],
+  ['Crossbows', 'CROSSBOWS'],
+  ['Throwing Weapons', 'THROWING_WEAPONS'],
+  ['Tasers', 'TASERS'],
+  ['Holdouts', 'HOLDOUTS'],
+  ['Light Pistols', 'LIGHT_PISTOLS'],
+  ['Heavy Pistols', 'HEAVY_PISTOLS'],
+  ['Machine Pistols', 'MACHINE_PISTOLS'],
+  ['Submachine Guns', 'SUBMACHINE_GUNS'],
+  ['Assault Rifles', 'ASSAULT_RIFLES'],
+  ['Battle Rifles', 'BATTLE_RIFLES'],
+  ['Sports Rifles', 'SPORTS_RIFLES'],
+  ['Sniper Rifles', 'SNIPER_RIFLES'],
+  ['Shotguns', 'SHOTGUNS'],
+  ['Special Weapons', 'SPECIAL_WEAPONS'],
+  ['Light Machine Guns', 'LIGHT_MACHINE_GUNS'],
+  ['Medium Machine Guns', 'MEDIUM_MACHINE_GUNS'],
+  ['Heavy Machine Guns', 'HEAVY_MACHINE_GUNS'],
+  ['Assault Cannons', 'ASSAULT_CANNONS'],
+  ['Flamethrowers', 'FLAMETHROWERS'],
+  ['Laser Weapons', 'LASER_WEAPONS'],
+  ['Grenade Launchers', 'GRENADE_LAUNCHERS'],
+  ['Mortar Launchers', 'MORTAR_LAUNCHERS'],
+  ['Missile Launchers', 'MISSILE_LAUNCHERS'],
+  ['Vehicle Weapons', 'VEHICLE_WEAPONS'],
+  ['Gear', 'GEAR'],
+  ['Underbarrel Weapons', 'UNDERBARREL_WEAPONS'],
+  ['Cyberware', 'CYBERWARE'],
+];
 
 /**
  * @type {Record<string, string>}
  */
-export const XML_CATEGORY_TO_ENUM = {
-  Blades: wc.BLADES,
-  Clubs: wc.CLUBS,
-  'Exotic Melee Weapons': wc.EXOTIC_MELEE_WEAPONS,
-  'Exotic Ranged Weapons': wc.EXOTIC_RANGED_WEAPONS,
-  Unarmed: wc.UNARMED,
-  Bows: wc.BOWS,
-  Crossbows: wc.CROSSBOWS,
-  'Throwing Weapons': wc.THROWING_WEAPONS,
-  Tasers: wc.TASERS,
-  Holdouts: wc.HOLDOUTS,
-  'Light Pistols': wc.LIGHT_PISTOLS,
-  'Heavy Pistols': wc.HEAVY_PISTOLS,
-  'Machine Pistols': wc.MACHINE_PISTOLS,
-  'Submachine Guns': wc.SUBMACHINE_GUNS,
-  'Assault Rifles': wc.ASSAULT_RIFLES,
-  'Battle Rifles': wc.BATTLE_RIFLES,
-  'Sports Rifles': wc.SPORTS_RIFLES,
-  'Sniper Rifles': wc.SNIPER_RIFLES,
-  Shotguns: wc.SHOTGUNS,
-  'Special Weapons': wc.SPECIAL_WEAPONS,
-  'Light Machine Guns': wc.LIGHT_MACHINE_GUNS,
-  'Medium Machine Guns': wc.MEDIUM_MACHINE_GUNS,
-  'Heavy Machine Guns': wc.HEAVY_MACHINE_GUNS,
-  'Assault Cannons': wc.ASSAULT_CANNONS,
-  Flamethrowers: wc.FLAMETHROWERS,
-  'Laser Weapons': wc.LASER_WEAPONS,
-  'Grenade Launchers': wc.GRENADE_LAUNCHERS,
-  'Mortar Launchers': wc.MORTAR_LAUNCHERS,
-  'Missile Launchers': wc.MISSILE_LAUNCHERS,
-  'Vehicle Weapons': wc.VEHICLE_WEAPONS,
-  Gear: wc.GEAR,
-  'Underbarrel Weapons': wc.UNDERBARREL_WEAPONS,
-  Cyberware: wc.CYBERWARE,
-};
+export const XML_CATEGORY_TO_ENUM = Object.fromEntries(
+  WEAPON_CATEGORIES.map(([xml, category]) => [xml, category])
+);
+
 /**
  * @type {Record<string, string>}
  */
@@ -104,37 +65,37 @@ export const CATEGORY_TO_DAMAGETYPE = {
  * @type {Record<string, string>}
  */
 export const ATTRIBUTE_ABBR_TO_KEY = {
-  BOD: attr.BODY,
-  AGI: attr.AGILITY,
-  REA: attr.REACTION,
-  STR: attr.STRENGTH,
-  WIL: attr.WILLPOWER,
-  LOG: attr.LOGIC,
-  INT: attr.INTUITION,
-  CHA: attr.CHARISMA,
-  EDG: attr.EDGE,
-  ESS: attr.ESSENCE,
-  MAG: attr.MAGIC,
-  RES: attr.RESONANCE,
-  KON: attr.BODY,
-  GES: attr.AGILITY,
+  BOD: 'BODY',
+  AGI: 'AGILITY',
+  REA: 'REACTION',
+  STR: 'STRENGTH',
+  WIL: 'WILLPOWER',
+  LOG: 'LOGIC',
+  INT: 'INTUITION',
+  CHA: 'CHARISMA',
+  EDG: 'EDGE',
+  ESS: 'ESSENCE',
+  MAG: 'MAGIC',
+  RES: 'RESONANCE',
+  KON: 'BODY',
+  GES: 'AGILITY',
 };
 
 /** @type {Array<[string, string]>} [xmlPrefix, attrKey] */
 export const ATTRIBUTE_MAP = [
-  ['bod', 'body'],
-  ['agi', 'agility'],
-  ['rea', 'reaction'],
-  ['str', 'strength'],
-  ['cha', 'charisma'],
-  ['int', 'intuition'],
-  ['log', 'logic'],
-  ['wil', 'willpower'],
-  ['ini', 'initiative'],
-  ['edg', 'edge'],
-  ['mag', 'magic'],
-  ['res', 'resonance'],
-  ['ess', 'essence'],
+  ['bod', 'BODY'],
+  ['agi', 'AGILITY'],
+  ['rea', 'REACTION'],
+  ['str', 'STRENGTH'],
+  ['cha', 'CHARISMA'],
+  ['int', 'INTUITION'],
+  ['log', 'LOGIC'],
+  ['wil', 'WILLPOWER'],
+  ['ini', 'INITIATIVE'],
+  ['edg', 'EDGE'],
+  ['mag', 'MAGIC'],
+  ['res', 'RESONANCE'],
+  ['ess', 'ESSENCE'],
 ];
 
 /** @type {Set<string>} */

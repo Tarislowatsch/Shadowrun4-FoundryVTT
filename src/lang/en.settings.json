@@ -1,20 +1,39 @@
 {
   "sr4": {
     "characterImporter": {
-      "ammoLinkError": "Could not link ammunition for \"{name}\". Ammo can be assigned manually.",
       "button": "Import Character",
       "createError": "Could not create actor: {error}",
       "hint": "Upload a single Chummer character XML export to create a new character actor.",
       "import": "Import Character",
+      "incomplete": "Imported \"{name}\" only partly: spirits, sprites and vehicles could not be imported. See the chat for details.",
+      "invalidItemParentSkipped": "{item} (its parent was skipped)",
       "itemCount": "Items",
-      "linkedActorError": "Could not import spirits/sprites/vehicles for \"{name}\": {error}",
-      "modLinkError": "Could not link weapon mods for \"{name}\". Mods can be assigned manually.",
       "parseError": "Could not parse \"{file}\": {error}",
       "preview": "Preview",
+      "problemsInChat": "Problems: {count}, see the chat.",
+      "report": {
+        "ammoNotLinked": "Loaded ammunition (assign manually)",
+        "critterTypeChanged": "Type changed – check powers and skills",
+        "invalidItem": "Skipped invalid items (details in the browser console)",
+        "linkFailed": "Not linked",
+        "linkedActorFailed": "Spirits, sprites and vehicles not imported",
+        "linkedStepFailed": "Import of spirits, sprites and vehicles aborted",
+        "modsNotLinked": "Installed mods (assign manually)",
+        "ownershipFailed": "Player not set as owner",
+        "syncFailed": "Not updated",
+        "syncStep": {
+          "create": "New items",
+          "delete": "Removed items",
+          "effects": "Item effects",
+          "update": "Changed items"
+        },
+        "title": "Import of \"{name}\""
+      },
       "skillCount": "Skills",
       "success": "Imported character \"{name}\".",
       "title": "Character Importer",
       "updateButton": "Update from Chummer XML",
+      "updateError": "Could not update actor: {error}",
       "updateHint": "Upload a Chummer character XML export to update \"{name}\". Existing items are kept, missing items are added, items no longer present are removed.",
       "updateSuccess": "Updated character \"{name}\".",
       "updateTitle": "Update Character",
@@ -39,6 +58,12 @@
       "import": "Import",
       "importError": "Import failed: {error}",
       "importing": "Importing… {percent}%",
+      "invalidItems": "Skipped {count} invalid entries. See the browser console for details.",
+      "moveNotice": {
+        "link": "sr4-chummer-import on GitHub",
+        "text": "The Chummer import will move from the system into the module sr4-chummer-import. It still works in the system for now, but a later major version removes it. Install and activate the module to keep importing characters and compendia; the system then hides its own import buttons.",
+        "title": "The importer moves into a module"
+      },
       "parseError": "Could not parse \"{file}\": {error}",
       "referencePackHint": "Optional. Used as a fallback to resolve English names via a matching Chummer catalog GUID when no translation file is uploaded, or when a name has no match in it. Does not need to be an English-language pack.",
       "referencePackLabel": "Reference compendium (optional)",
@@ -48,17 +73,7 @@
       "sourceBooks": "Source books",
       "sourceBooksHint": "Select which source books to include. This selection is saved for future imports.",
       "title": "XML Data Importer",
-      "translatePackAll": "— All compendia —",
-      "translatePackAllPartial": "{count} item(s) translated, but failed for: {failed}",
-      "translatePackAllResult": "{count} item(s) translated across {packCount} compendia.",
       "translatePackButton": "Translate",
-      "translatePackError": "Failed to translate \"{pack}\": {error}",
-      "translatePackFileLabel": "Translation file",
-      "translatePackLabel": "Compendium",
-      "translatePackNone": "No world item compendia found.",
-      "translatePackResult": "{count} item(s) translated in \"{pack}\".",
-      "translatePackTitle": "Apply Translation to Existing Compendium",
-      "translatePackUsingFile": "Using the translation file already uploaded above (\"{file}\", language: {lang}).",
       "translationCount": "Translations loaded",
       "translationHint": "Optionally upload a Chummer language data file (e.g. de_data.xml) to translate the imported item names.",
       "translationLangHint": "Detected from the file name. Correct it if wrong — this is the language code the translated names above will be stored under. Use the same code Foundry uses for that language (see Configuration > Language), e.g. de, fr, pt-BR.",
@@ -76,7 +91,29 @@
       "flagNamespace": {
         "done": "Migrated {count} effect(s) to the shadowrun4e flag namespace.",
         "failed": "Could not migrate the shadowrun4e flag namespace. See the console for details."
+      },
+      "systemData": {
+        "done": "Re-saved {count} document(s) once in the current data format.",
+        "failed": "Could not migrate outdated system data. See the console for details."
       }
+    },
+    "reimport": {
+      "conflictingDescriptionCancel": "Cancel",
+      "conflictingDescriptionConfirm": "Use import",
+      "conflictingDescriptionHint": "These texts changed in both Foundry and the import file since the last import, or the last imported state is unknown. One side will be lost. Cancel changes nothing.",
+      "conflictingDescriptionKeep": "Keep Foundry",
+      "conflictingDescriptionTitle": "Texts differ",
+      "removedContactsConfirm": "Remove contacts",
+      "removedContactsHint": "These contacts are missing from the import file. Removing them also deletes their notes. Kept contacts are kept without asking from now on. Closing cancels the update.",
+      "removedContactsKeep": "Keep contacts",
+      "removedContactsTitle": "Remove missing contacts?",
+      "removedLinkedActorsConfirm": "Remove spirits, sprites and vehicles",
+      "removedLinkedActorsHint": "These spirits, sprites and vehicles come from an earlier import and are missing from the import file. Removing deletes them. Kept ones are no longer matched with the import. Closing cancels the update.",
+      "removedLinkedActorsKeep": "Keep spirits, sprites and vehicles",
+      "removedLinkedActorsTitle": "Remove missing spirits, sprites and vehicles?",
+      "unflaggedLinkedActorsConfirm": "Adopt selected",
+      "unflaggedLinkedActorsHint": "These spirits, sprites and vehicles have the name of an entry in the import file but are not marked as imported, for example from an older system version or summoned in play. Checked ones are matched with the import and their values overwritten. The others stay as they are, and the entry is created anew as well. Closing cancels the update.",
+      "unflaggedLinkedActorsTitle": "Adopt existing spirits, sprites and vehicles?"
     },
     "settings": {
       "ammoTracking": {
@@ -253,6 +290,24 @@
         "label": "Open Importer",
         "name": "XML Data Importer"
       }
+    },
+    "translation": {
+      "allPacks": "— All compendia —",
+      "allPartial": "{count} item(s) translated, but failed for: {failed}",
+      "allResult": "{count} item(s) translated across {packCount} compendia.",
+      "button": "Translate",
+      "error": "Failed to translate \"{pack}\": {error}",
+      "fileLabel": "Translation file",
+      "gmOnly": "Only a GM can translate compendia.",
+      "langLabel": "Translation language code",
+      "langUnknown": "Could not detect a language code from \"{file}\". Please enter it manually.",
+      "none": "No world item compendia found.",
+      "packLabel": "Compendium",
+      "parseError": "Could not read \"{file}\" as a translation file: {error}.",
+      "result": "{count} item(s) translated in \"{pack}\".",
+      "title": "Apply Translation to Existing Compendium",
+      "usingFile": "Using the translation file already uploaded above (\"{file}\", language: {lang}).",
+      "usingTranslation": "Using the translation already loaded (language: {lang})."
     }
   }
 }

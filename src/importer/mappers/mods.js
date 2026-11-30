@@ -1,9 +1,15 @@
 import {
   commerceFields,
+  importSourceOf,
+  lower,
   mappedName,
   parseNumber,
-  sourceOf,
+  resolveRatingExpression,
 } from './helpers.js';
+
+export const UNNAMED_WEAPON_MOD = 'Unnamed Weapon Mod';
+export const UNNAMED_ARMOR_MOD = 'Unnamed Armor Mod';
+export const UNNAMED_VEHICLE_MOD = 'Unnamed Vehicle Mod';
 
 const WEAPON_MOD_CATEGORIES = new Set(['Weapon Mod', 'Special Mod']);
 
@@ -12,28 +18,11 @@ const WEAPON_MOD_CATEGORIES = new Set(['Weapon Mod', 'Special Mod']);
  * @returns {'top'|'barrel'|'under'|'internal'}
  */
 export function parseMount(raw) {
-  const first = String(raw ?? '')
-    .split('/')[0]
-    .trim()
-    .toLowerCase();
+  const first = lower(String(raw ?? '').split('/')[0]);
   if (first === 'top') return 'top';
   if (first === 'barrel') return 'barrel';
   if (first === 'under') return 'under';
   return 'internal';
-}
-
-/**
- * @param {unknown} value
- * @param {number} rating
- * @returns {number}
- */
-function resolveBonus(value, rating) {
-  if (value === undefined || value === null) return 0;
-  const str = String(value);
-  const formula = str.match(/rating\s*\*\s*([\d.]+)/i);
-  if (formula) return rating * parseFloat(formula[1]);
-  if (/^rating$/i.test(str.trim())) return rating;
-  return parseNumber(value, 0);
 }
 
 /**
@@ -55,87 +44,118 @@ export function modKind(record) {
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-export function mapWeaponMod(record) {
+export function toImportWeaponMod(record) {
   return {
-    name: mappedName(record, 'Unnamed Weapon Mod'),
-    type: 'Weapon Mod',
-    system: {
-      ...commerceFields(record),
-      rating: parseNumber(record.rating, 0),
-      damageBonus: parseNumber(record.dvbonus, 0),
-      apBonus: parseNumber(record.apbonus, 0),
-      rcBonus: parseNumber(record.rc, 0),
-      grantsSmartlink: /smart/i.test(String(record.name ?? '')),
-      modeOverride: '',
-      mount: parseMount(record.mount),
-      slotCost: parseNumber(record.slots, 1),
-      source: sourceOf(record),
+    itemType: 'weaponMod',
+    name: mappedName(record, UNNAMED_WEAPON_MOD),
+    rating: parseNumber(record.rating, 0),
+    commerce: commerceFields(record),
+    bonuses: {
+      damage: parseNumber(record.dvbonus, 0),
+      ap: parseNumber(record.apbonus, 0),
+      rc: parseNumber(record.rc, 0),
     },
+    grantsSmartlink: /smart/i.test(String(record.name ?? '')),
+    mount: parseMount(record.mount),
+    slotCost: parseNumber(record.slots, 1),
+    source: importSourceOf(record),
   };
 }
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-export function mapArmorMod(record) {
+export function toImportArmorMod(record) {
+  const rating =
+    record.rating === undefined || record.rating === null
+      ? Math.min(parseNumber(record.maxrating, 0), 1)
+      : parseNumber(record.rating, 0);
   return {
-    name: mappedName(record, 'Unnamed Armor Mod'),
-    type: 'Armor Mod',
-    system: {
-      ...commerceFields(record),
-      rating: parseNumber(record.maxrating, 0),
-      ballisticBonus: parseNumber(record.b, 0),
-      impactBonus: parseNumber(record.i, 0),
-      capacityCost: parseNumber(record.armorcapacity, 0),
-      source: sourceOf(record),
+    itemType: 'armorMod',
+    name: mappedName(record, UNNAMED_ARMOR_MOD),
+    rating,
+    commerce: commerceFields(record, rating),
+    bonuses: {
+      ballistic: parseNumber(record.b, 0),
+      impact: parseNumber(record.i, 0),
     },
+    capacityCost: resolveRatingExpression(record.armorcapacity, rating),
+    source: importSourceOf(record),
   };
 }
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @param {number} rating
+ * @param {ReturnType<typeof commerceFields>} commerce
+ * @returns {object}
  */
-export function mapVehicleMod(record) {
-  const rating = parseNumber(record.rating, 0);
+function vehicleModBase(record, rating, commerce) {
+  return {
+    itemType: 'vehicleMod',
+    name: mappedName(record, UNNAMED_VEHICLE_MOD),
+    rating,
+    commerce,
+    slotCost: parseNumber(record.slots, 1),
+    source: importSourceOf(record),
+  };
+}
+
+/**
+ * @param {Record<string, unknown>} record
+ * @returns {object}
+ */
+export function toImportVehicleMod(record) {
+  const listed = parseNumber(record.rating, 0);
+  const rating =
+    record.maxrating === undefined || record.maxrating === null
+      ? Math.min(listed, 1)
+      : listed;
   const bonus = /** @type {Record<string, unknown>} */ (
     record.bonus && typeof record.bonus === 'object' ? record.bonus : {}
   );
   return {
-    name: mappedName(record, 'Unnamed Vehicle Mod'),
-    type: 'Vehicle Mod',
-    system: {
-      ...commerceFields(record),
-      rating,
-      handlingBonus: resolveBonus(bonus.handling, rating),
-      speedBonus: resolveBonus(bonus.speed, rating),
-      accelBonus: resolveBonus(bonus.accel, rating),
-      armorBonus: resolveBonus(bonus.armor, rating),
-      sensorBonus:
+    ...vehicleModBase(record, rating, commerceFields(record, rating)),
+    bonuses: {
+      handling: resolveRatingExpression(bonus.handling, rating),
+      speed: resolveRatingExpression(bonus.speed, rating),
+      accel: resolveRatingExpression(bonus.accel, rating),
+      armor: resolveRatingExpression(bonus.armor, rating),
+      sensor:
         parseNumber(record.improvesensor, 0) +
-        resolveBonus(bonus.sensor, rating),
-      bodyBonus: resolveBonus(bonus.body, rating),
-      pilotBonus: resolveBonus(bonus.pilot, rating),
-      slotCost: parseNumber(record.slots, 1),
-      source: sourceOf(record),
+        resolveRatingExpression(bonus.sensor, rating),
+      body: resolveRatingExpression(bonus.body, rating),
+      pilot: resolveRatingExpression(bonus.pilot, rating),
     },
   };
 }
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-export function mapMod(record) {
+export function toImportVehicleModFromCharacter(record) {
+  return vehicleModBase(
+    record,
+    parseNumber(record.rating, 0),
+    commerceFields(record)
+  );
+}
+
+/**
+ * @param {Record<string, unknown>} record
+ * @returns {object}
+ */
+export function toImportMod(record) {
   switch (modKind(record)) {
     case 'armor':
-      return mapArmorMod(record);
+      return toImportArmorMod(record);
     case 'weapon':
-      return mapWeaponMod(record);
+      return toImportWeaponMod(record);
     default:
-      return mapVehicleMod(record);
+      return toImportVehicleMod(record);
   }
 }

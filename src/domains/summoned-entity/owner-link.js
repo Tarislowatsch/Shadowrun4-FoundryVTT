@@ -1,10 +1,35 @@
 import { ControlModes } from '@domains/rigging/control-modes.js';
 
-export const OWNER_LINK_FIELDS = Object.freeze({
-  spirit: 'ownerUuid',
-  sprite: 'ownerUuid',
-  vehicle: 'riggerUuid',
+/**
+ * @typedef {Readonly<{ ownerField: string, typeField?: string, levelField?: string, bondCountField?: string }>} LinkedActorFields
+ */
+
+/** @type {Readonly<Record<'spirit' | 'sprite' | 'vehicle', LinkedActorFields>>} */
+export const LINKED_ACTOR_FIELDS = Object.freeze({
+  spirit: Object.freeze({
+    ownerField: 'ownerUuid',
+    typeField: 'spiritType',
+    levelField: 'force',
+    bondCountField: 'services',
+  }),
+  sprite: Object.freeze({
+    ownerField: 'ownerUuid',
+    typeField: 'spriteType',
+    levelField: 'rating',
+    bondCountField: 'tasks',
+  }),
+  vehicle: Object.freeze({ ownerField: 'riggerUuid' }),
 });
+
+/** @type {Readonly<{ spirit: 'ownerUuid', sprite: 'ownerUuid', vehicle: 'riggerUuid' }>} */
+export const OWNER_LINK_FIELDS = Object.freeze(
+  Object.fromEntries(
+    Object.entries(LINKED_ACTOR_FIELDS).map(([type, { ownerField }]) => [
+      type,
+      ownerField,
+    ])
+  )
+);
 
 /**
  * @param {import('@documents/index').SR4Actor} actor

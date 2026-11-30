@@ -24,17 +24,13 @@ function makeDocument(effects, items = []) {
   };
 }
 
-let warn;
-
 beforeEach(() => {
-  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   globalThis.game.actors = { contents: [] };
   globalThis.game.items = { contents: [] };
   globalThis.game.packs = [];
 });
 
 afterEach(() => {
-  warn.mockRestore();
   delete globalThis.game.actors;
   delete globalThis.game.items;
   delete globalThis.game.packs;
@@ -86,7 +82,7 @@ describe('migrateWorldFlagNamespace', () => {
     expect(ownedItem.updateEmbeddedDocuments).toHaveBeenCalledOnce();
   });
 
-  it('skips locked compendia and says so', async () => {
+  it('skips locked compendia', async () => {
     const getDocuments = vi.fn();
     game.packs = [
       {
@@ -99,7 +95,6 @@ describe('migrateWorldFlagNamespace', () => {
 
     expect(await migrateWorldFlagNamespace()).toBe(0);
     expect(getDocuments).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('world.locked'));
   });
 
   it('leaves system compendia alone', async () => {

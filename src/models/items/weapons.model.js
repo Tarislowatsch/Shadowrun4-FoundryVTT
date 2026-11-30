@@ -1,8 +1,5 @@
-import {
-  genericItemSchema,
-  genericWeaponSchema,
-  migrateLegacyValue,
-} from '@models/shared';
+import { genericItemSchema, genericWeaponSchema } from '@models/shared';
+import { migrateRangedWeaponSystem } from '@models/shared/legacy-system-data.js';
 import {
   AP_HALF_TYPES,
   computeRangedWeaponDerived,
@@ -93,23 +90,9 @@ const fields = foundry.data.fields;
  */
 export { AP_HALF_TYPES };
 
-/** @type {Record<string, string>} */
-const LEGACY_MODE_MAP = {
-  SS: 'SINGLE_SHOT',
-  SA: 'SEMI_AUTOMATIC',
-  BF: 'BURST_FIRE',
-  FA: 'FULL_AUTO',
-  'SS/SA': 'SINGLE_SEMI',
-  'SS/SA/BF': 'SINGLE_SEMI_BURST',
-  'SS/SA/BF/FA': 'SINGLE_SEMI_BURST_FULL_AUTO',
-  'BF/FA': 'BURST_FULL_AUTO',
-  'SA/BF': 'SEMI_BURST',
-  'SA/BF/FA': 'SEMI_BURST_FULL_AUTO',
-};
-
 export class SR4RangedWeaponData extends foundry.abstract.TypeDataModel {
   static migrateData(source) {
-    migrateLegacyValue(source, 'mode', LEGACY_MODE_MAP);
+    migrateRangedWeaponSystem(source);
     return super.migrateData(source);
   }
 
@@ -123,6 +106,7 @@ export class SR4RangedWeaponData extends foundry.abstract.TypeDataModel {
       maxAmmo: new fields.NumberField({ initial: 0, integer: true }),
       currentAmmo: new fields.NumberField({ initial: 0, integer: true }),
       ammoFeed: new fields.StringField({ initial: '' }),
+      ammoCategory: new fields.StringField({ initial: '' }),
       range: new fields.StringField({ initial: '' }),
       armorType: new fields.StringField({
         initial: 'ballistic',

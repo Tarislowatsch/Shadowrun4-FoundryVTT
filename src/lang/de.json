@@ -92,7 +92,9 @@
     "bonus": {
       "generalModifier": "Allgemeiner Modifikator",
       "overflowBonus": "Overflow Bonus",
+      "physicalSoakBonus": "Schadenswiderstands Bonus (Körperlich)",
       "soakBonus": "Schadenswiderstands Bonus",
+      "stunSoakBonus": "Schadenswiderstands Bonus (Geistig)",
       "woundModBonus": "Wundmodifikator Bonus"
     },
     "cancel": "Abbrechen",
@@ -297,6 +299,9 @@
       "noFoci": "Keine Foki vorhanden"
     },
     "implant": {
+      "adapsin": "Adapsin",
+      "adapsinHint": "Nach einer Adapsin-Behandlung implantiert: Essenzkosten −10 % zusätzlich zum Grad (Augmentation S. 90).",
+      "addOption": "Option hinzufügen",
       "biocompatibility": {
         "label": "Biokompatibilität",
         "none": "Keine"
@@ -308,6 +313,7 @@
       "essenceLoss": "Essenzverlust gesamt",
       "grade": {
         "alpha": "Alpha",
+        "alphaSecondHand": "Alpha (Gebraucht)",
         "beta": "Beta",
         "delta": "Delta",
         "secondHand": "Gebraucht",
@@ -353,7 +359,7 @@
       "equipped": "Angelegt",
       "essence": "Essenz",
       "essenceActual": "Tatsächliche Essenz",
-      "essenceActualHint": "Berücksichtigt nur den Grade-Modifikator. Charakter-Qualities (Biokompatibilität, Empfindliches System) werden erst auf dem Charakterbogen verrechnet.",
+      "essenceActualHint": "Berücksichtigt nur Grad und Adapsin. Charakter-Qualities (Biokompatibilität, Empfindliches System) werden erst auf dem Charakterbogen verrechnet.",
       "grade": "Grad",
       "legality": "Legalität",
       "name": "Name",

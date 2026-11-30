@@ -63,6 +63,7 @@
         {{#if (eq system.combatType "INDIRECT")}}
         <td>
           <select name="system.element">
+            <option value="" {{#unless system.element}}selected{{/unless}}>—</option>
             {{selectOptions spellelements selected=system.element localize=true}}
           </select>
         </td>

@@ -12,6 +12,8 @@
 /packs
 #claude
 .claude
+# coverage
+/coverage
 # mutation testing
 /reports
 /.stryker-tmp

@@ -27,6 +27,7 @@ import {
   buildMentorContext,
   selectMentorChoice,
 } from '@effects/index';
+import { ammoFitsWeapon } from '@domains/combat/weapons.js';
 import SR4ActiveEffectSheet from '../effects/SR4ActiveEffectSheet';
 import {
   buildModPoolFromCollection,
@@ -200,13 +201,8 @@ export default class SR4ItemSheet extends foundry.applications.api.HandlebarsApp
   /** @param {object} context */
   _buildRangedWeaponAmmoContext(context) {
     if (!this.item.parent) return;
-    const cat = this.item.system.category ?? '';
     context.availableAmmo = this.item.parent.items
-      .filter(
-        (i) =>
-          i.type === 'Ammo' &&
-          (!i.system.category || !cat || i.system.category === cat)
-      )
+      .filter((i) => i.type === 'Ammo' && ammoFitsWeapon(i, this.item))
       .map((i) => ({ id: i.id, name: i.name }));
   }
 

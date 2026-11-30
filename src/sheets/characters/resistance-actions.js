@@ -13,7 +13,10 @@ export async function onDeleteElementResistance(event, target) {
     target.dataset.resistanceKey ??
     target.closest('[data-resistance-key]')?.dataset.resistanceKey;
   if (!key) return;
-  await this.actor.update({ [`system.elementResistances.-=${key}`]: null });
+  await this.actor.update({
+    [`system.elementResistances.${key}`]:
+      new foundry.data.operators.ForcedDeletion(),
+  });
 }
 
 export function buildResistanceElements() {

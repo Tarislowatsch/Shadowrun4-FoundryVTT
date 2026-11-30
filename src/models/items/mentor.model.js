@@ -1,4 +1,5 @@
 import { descriptionFields } from '@models/shared';
+import { migrateMentorSystem } from '@models/shared/legacy-system-data.js';
 
 const fields = foundry.data.fields;
 
@@ -8,15 +9,17 @@ export const MENTOR_CATEGORIES = Object.freeze([
   'Other',
   'Toxic',
   'Resonance',
-  'Disonance',
+  'Dissonance',
 ]);
+
+export const PARAGON_CATEGORIES = Object.freeze(['Resonance', 'Dissonance']);
 
 /**
  * @param {string} category
  * @returns {boolean}
  */
 export function isParagonCategory(category) {
-  return category === 'Resonance' || category === 'Disonance';
+  return PARAGON_CATEGORIES.includes(category);
 }
 
 /** @type {Readonly<Record<string, string>>} */
@@ -54,6 +57,11 @@ function mentorChoiceField() {
  * @property {Record<string, string>} selectedChoices - Map of choice `set` (as string) to the selected choice's name.
  */
 export class SR4MentorData extends foundry.abstract.TypeDataModel {
+  static migrateData(source) {
+    migrateMentorSystem(source);
+    return super.migrateData(source);
+  }
+
   static defineSchema() {
     return {
       ...descriptionFields(),

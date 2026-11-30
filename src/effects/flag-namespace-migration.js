@@ -1,6 +1,5 @@
+import { migratableWorldPacks } from '@utils/game/world-packs.js';
 import { planFlagNamespaceMigration } from './flag-namespace.js';
-
-const MIGRATED_PACK_TYPES = ['Actor', 'Item'];
 
 /**
  * @param {{ effects?: { contents?: object[] }, updateEmbeddedDocuments?: Function }} document
@@ -40,19 +39,7 @@ async function migrateDocument(document) {
  */
 async function migrateWorldPacks() {
   let migrated = 0;
-  const packs = (game.packs ?? []).filter(
-    (pack) =>
-      pack.metadata?.packageType === 'world' &&
-      MIGRATED_PACK_TYPES.includes(pack.metadata?.type)
-  );
-
-  for (const pack of packs) {
-    if (pack.locked) {
-      console.warn(
-        `SR4 | skipping locked compendium ${pack.collection}, its legacy flags stay in place`
-      );
-      continue;
-    }
+  for (const pack of migratableWorldPacks()) {
     for (const document of await pack.getDocuments()) {
       migrated += await migrateDocument(document);
     }

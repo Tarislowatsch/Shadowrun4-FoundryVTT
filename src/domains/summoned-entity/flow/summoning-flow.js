@@ -17,7 +17,7 @@ import {
 import {
   buildCritterActorData,
   buildDefaultSheetStats,
-} from '@importer/character/build-critter.js';
+} from '@domains/summoned-entity/build-critter.js';
 
 const WATCHER_FORCE = 1;
 

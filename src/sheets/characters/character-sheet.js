@@ -1,4 +1,4 @@
-import { TEMPLATES, renderTemplate } from '@utils/templates';
+import { TEMPLATES } from '@utils/templates';
 import { rollComplexFormDialog } from '@utils/index';
 import { handleSkillRoll } from '@domains/combat/dialogs/index.js';
 import { SummoningFlow } from '@domains/summoned-entity/flow/summoning-flow.js';
@@ -51,7 +51,6 @@ import {
   onBindLinkedActor,
   onUnlinkLinkedActor,
 } from './linked-actor-actions.js';
-import { CharacterImporterApp } from '@sheets/importer/character-importer-app.js';
 import SR4BaseActorSheet from './sr4-base-actor-sheet.js';
 import {
   buildResistanceElements,
@@ -314,22 +313,8 @@ export default class SR4CharacterSheet extends SR4BaseActorSheet {
   async _renderFrame(options) {
     const frame = await super._renderFrame(options);
 
-    const headerControls = frame.querySelector(
-      '.window-header .header-control'
-    );
-
-    const html = await renderTemplate(TEMPLATES.ui.importUpdateButton, {});
-    const wrapper = document.createElement('div');
-    wrapper.innerHTML = html;
-    const button = /** @type {HTMLElement} */ (wrapper.firstElementChild);
-
-    button.addEventListener('click', () => {
-      new CharacterImporterApp({ actor: this.actor }).render(true);
-    });
-
-    if (headerControls?.parentElement) {
-      headerControls.parentElement.prepend(button);
-    }
+    const header = frame.querySelector('.window-header');
+    if (header) Hooks.callAll('sr4.renderCharacterSheetHeader', this, header);
 
     return frame;
   }

@@ -2,6 +2,8 @@ import { descriptionFields } from '@models/shared';
 
 const fields = foundry.data.fields;
 
+export const QUALITY_CATEGORIES = Object.freeze(['Positive', 'Negative']);
+
 /**
  * @typedef {object} SR4QualitySystem
  * @property {string} description
@@ -18,7 +20,7 @@ export class SR4QualityData extends foundry.abstract.TypeDataModel {
       ...descriptionFields(),
       category: new fields.StringField({
         initial: 'Positive',
-        choices: ['Positive', 'Negative'],
+        choices: [...QUALITY_CATEGORIES],
         blank: false,
       }),
       bp: new fields.NumberField({ initial: 0, integer: true }),

@@ -1,13 +1,6 @@
-import {
-  commerceFields,
-  englishOr,
-  isTrue,
-  mappedName,
-  parseNumber,
-  sourceOf,
-} from './helpers.js';
-import { mapProgram } from './programs.js';
-import { isAmmunition, mapAmmo } from './ammo.js';
+import { englishOr, importGearBase, isTrue, parseNumber } from './helpers.js';
+import { toImportProgram } from './programs.js';
+import { isAmmunition, toImportAmmo } from './ammo.js';
 
 /**
  * @param {Record<string, unknown>} record
@@ -43,84 +36,45 @@ export function isProgram(record) {
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ cost: number, avail: number, availability: string, rating: number, quantity: number, source: string }}
+ * @returns {object}
  */
-function gearBase(record) {
+function toImportCommlink(record) {
   return {
-    ...commerceFields(record),
-    rating: parseNumber(record.rating, 0),
-    quantity: parseNumber(record.qty, 0),
-    source: sourceOf(record),
-  };
-}
-
-/**
- * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
- */
-function mapCommlinkGear(record) {
-  return {
-    name: mappedName(record, 'Unnamed Commlink'),
-    type: 'Commlink',
-    system: {
-      ...gearBase(record),
+    ...importGearBase(record, 'commlink', 'Unnamed Commlink'),
+    matrix: {
       response: parseNumber(record.response, 1),
       signal: parseNumber(record.signal, 1),
       firewall: parseNumber(record.firewall, 1),
-      os: parseNumber(record.system, 1),
+      system: parseNumber(record.system, 1),
     },
   };
 }
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-function mapFocusGear(record) {
+function toImportFocus(record) {
   return {
-    name: mappedName(record, 'Unnamed Focus'),
-    type: 'Focus',
-    system: {
-      ...gearBase(record),
-      equipped: isTrue(record.equipped),
-    },
-  };
-}
-
-/**
- * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
- */
-function mapFetishGear(record) {
-  return {
-    name: mappedName(record, 'Unnamed Fetish'),
-    type: 'Fetish',
-    system: gearBase(record),
-  };
-}
-
-/**
- * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
- */
-function mapDefaultGear(record) {
-  return {
-    name: mappedName(record, 'Unnamed Item'),
-    type: 'Item',
-    system: gearBase(record),
+    ...importGearBase(record, 'focus', 'Unnamed Focus'),
+    equipped: isTrue(record.equipped),
   };
 }
 
 /**
  * @param {Record<string, unknown>} record
  * @param {Map<string, string>} [weaponCategoryTranslations]
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-export function mapGear(record, weaponCategoryTranslations) {
-  if (isAmmunition(record)) return mapAmmo(record, weaponCategoryTranslations);
-  if (isCommlink(record)) return mapCommlinkGear(record);
-  if (isProgram(record)) return mapProgram(record);
-  if (isFocus(record)) return mapFocusGear(record);
-  if (isFetish(record)) return mapFetishGear(record);
-  return mapDefaultGear(record);
+export function toImportGear(record, weaponCategoryTranslations) {
+  if (isAmmunition(record)) {
+    return toImportAmmo(record, weaponCategoryTranslations);
+  }
+  if (isCommlink(record)) return toImportCommlink(record);
+  if (isProgram(record)) return toImportProgram(record);
+  if (isFocus(record)) return toImportFocus(record);
+  if (isFetish(record)) {
+    return importGearBase(record, 'fetish', 'Unnamed Fetish');
+  }
+  return importGearBase(record, 'gear', 'Unnamed Item');
 }

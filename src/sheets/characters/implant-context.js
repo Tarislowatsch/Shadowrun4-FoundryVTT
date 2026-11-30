@@ -3,7 +3,34 @@ import {
   ImplantTypes,
   implantEssenceMultiplier,
 } from '@models/index';
+import { buildModPoolFromItems } from '@sheets/shared/mod-resolution';
 import { computeEssenceLoss, truncate2 } from './actor-context.js';
+
+/**
+ * @param {any[]} implants
+ * @returns {any[]}
+ */
+function nestInstalledOptions(implants) {
+  const pool = buildModPoolFromItems(implants, 'Implant');
+  const byId = new Map(pool.map((m) => [m.id, m]));
+  const claimed = new Set(implants.flatMap((i) => i.system.installedModIds));
+  for (const item of implants) {
+    item.installedMods = item.system.installedModIds
+      .map((id) => byId.get(id))
+      .filter(Boolean);
+  }
+  const free = implants.filter(
+    (i) => !claimed.has(i._id) && !i.installedMods.length
+  );
+  for (const item of implants) {
+    item.availableMods = claimed.has(item._id)
+      ? []
+      : free
+          .filter((i) => i !== item && i.system.type === item.system.type)
+          .map((i) => byId.get(i._id));
+  }
+  return implants.filter((i) => !claimed.has(i._id));
+}
 
 /**
  * @param {object[]} implants
@@ -22,9 +49,10 @@ export function buildImplantContext(implants, sys) {
       (item.system.essenceActual ?? 0) * mult
     ).toFixed(2);
   }
+  const topLevel = nestInstalledOptions(implants);
   const groups = Object.entries(ImplantTypes).map(([key, label]) => ({
     label: game.i18n.localize(label),
-    items: implants.filter((i) => i.system.type === key),
+    items: topLevel.filter((i) => i.system.type === key),
   }));
   const cyberEss = sys.derivedStats?.essenceLossCyber ?? 0;
   const bioEss = sys.derivedStats?.essenceLossBio ?? 0;

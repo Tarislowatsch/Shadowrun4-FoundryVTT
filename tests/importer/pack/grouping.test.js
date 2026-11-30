@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildImportGroups, buildTypeTree } from '@importer/pack/grouping.js';
+import { useFakeSystemApi } from '../../helpers/fake-system-api.js';
+
+useFakeSystemApi();
 
 describe('buildImportGroups', () => {
   it('groups records by typeLabel, subcategory and source', () => {
@@ -39,6 +42,25 @@ describe('buildImportGroups', () => {
       'Holdouts',
     ]);
     expect(groups.map((g) => g.source)).toEqual(['AR', 'SR4', 'SR4']);
+  });
+
+  it('collects records of the same type, category and source in one group', () => {
+    const record = (name) => ({
+      name,
+      category: 'Heavy Pistols',
+      type: 'Ranged',
+      source: 'TST',
+    });
+
+    const groups = buildImportGroups({
+      weapon: [record('Test Pistol'), record('Test Pistol Two')],
+    });
+
+    expect(groups).toHaveLength(1);
+    expect(groups[0].records.map((r) => r.name)).toEqual([
+      'Test Pistol',
+      'Test Pistol Two',
+    ]);
   });
 
   it('uses XML category as subcategory for non-weapon types', () => {
@@ -131,7 +153,7 @@ describe('buildImportGroups', () => {
     const parsed = {
       gear: [
         {
-          name: 'Regular Ammo',
+          name: 'Ammo: Regular',
           category: 'Ammunition',
           source: 'SR4',
         },
@@ -141,6 +163,21 @@ describe('buildImportGroups', () => {
     expect(groups).toHaveLength(1);
     expect(groups[0].typeLabel).toBe('Ammunition');
     expect(groups[0].subcategory).toBe('Ammunition');
+  });
+
+  it.each([
+    ['Grenade: Test Flash', 'Explosives & Ordnance'],
+    ['Vehicle Missile: Test Hammer', 'Explosives & Ordnance'],
+    ['Spare Clip', 'Ammo Accessories'],
+    ['Test Fuel Tank', 'Ammo Accessories'],
+  ])('groups non-loadable %s as Gear under %s', (name, subcategory) => {
+    const groups = buildImportGroups({
+      gear: [{ name, category: 'Ammunition', source: 'SR4' }],
+    });
+    expect(groups).toHaveLength(1);
+    expect(groups[0].typeLabel).toBe('Gear');
+    expect(groups[0].subcategory).toBe(subcategory);
+    expect(groups[0].compendiumName).not.toBe('sr4-gear-ammunition');
   });
 
   it('falls back gear without category or weaponbonus to "Gear"', () => {
@@ -154,7 +191,7 @@ describe('buildImportGroups', () => {
     expect(groups[0].subcategory).toBe('Gear');
   });
 
-  it('splits weapons into Melee/Ranged typeLabels and dispatches the mapper', () => {
+  it('splits weapons into Melee/Ranged typeLabels and dispatches the import mapper', () => {
     const parsed = {
       weapon: [
         {
@@ -183,11 +220,17 @@ describe('buildImportGroups', () => {
     expect(ranged).toBeDefined();
     expect(ranged.subcategory).toBe('Heavy Pistols');
 
-    expect(melee.map(melee.records[0]).type).toBe('Melee Weapon');
-    expect(ranged.map(ranged.records[0]).type).toBe('Ranged Weapon');
+    expect(melee.toImport(melee.records[0])).toMatchObject({
+      itemType: 'weapon',
+      kind: 'melee',
+    });
+    expect(ranged.toImport(ranged.records[0])).toMatchObject({
+      itemType: 'weapon',
+      kind: 'ranged',
+    });
   });
 
-  it('places critter subcategories under a single Critters type without parentFolder', () => {
+  it('places critter subcategories under a single Critters type', () => {
     const parsed = {
       critter: [
         { name: 'Fire Spirit', category: 'Spirits', source: 'SR4' },
@@ -198,11 +241,6 @@ describe('buildImportGroups', () => {
     const groups = buildImportGroups(parsed);
 
     expect(groups.every((g) => g.typeLabel === 'Critters')).toBe(true);
-    expect(
-      groups.every(
-        (g) => g.parentFolder === null || g.parentFolder === undefined
-      )
-    ).toBe(true);
     expect(groups.map((g) => g.subcategory).sort()).toEqual([
       'Dracoforms',
       'Paranormal Critters',
@@ -233,7 +271,7 @@ describe('buildImportGroups', () => {
     ]);
   });
 
-  it('places metatype subcategories under a single Metatypes type without parentFolder', () => {
+  it('places metatype subcategories under a single Metatypes type', () => {
     const parsed = {
       metatype: [
         { name: 'Human', category: 'Metahuman', source: 'SR4' },
@@ -243,11 +281,6 @@ describe('buildImportGroups', () => {
     const groups = buildImportGroups(parsed);
 
     expect(groups.every((g) => g.typeLabel === 'Metatypes')).toBe(true);
-    expect(
-      groups.every(
-        (g) => g.parentFolder === null || g.parentFolder === undefined
-      )
-    ).toBe(true);
     expect(groups.map((g) => g.subcategory).sort()).toEqual([
       'Metahuman',
       'Metasapients',

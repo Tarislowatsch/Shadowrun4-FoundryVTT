@@ -13,6 +13,8 @@ import {
   captureLiveInitiativeScores,
   applyLiveInitiativeUpdate,
 } from './actor-lifecycle.js';
+import { installBuiltInWeaponMods } from './builtin-weapon-mods.js';
+import { deleteInstalledImplantOptions } from './implant-options.js';
 import {
   addSkillsFromCompendium,
   buildCompendiumSkillData as buildCompendiumSkillDataFromSeed,
@@ -272,6 +274,55 @@ export class SR4Actor extends foundry.documents.Actor {
     );
     if (collection !== 'items') return;
     await handleDescendantItemPreCreate(this, data);
+  }
+
+  /** @override */
+  _onCreateDescendantDocuments(
+    parent,
+    collection,
+    documents,
+    data,
+    options,
+    userId
+  ) {
+    super._onCreateDescendantDocuments(
+      parent,
+      collection,
+      documents,
+      data,
+      options,
+      userId
+    );
+    if (collection !== 'items' || userId !== game.user?.id) return;
+    installBuiltInWeaponMods(this, documents).catch((error) => {
+      console.error(error);
+      ui.notifications?.error(
+        game.i18n.localize('sr4.weaponmod.builtInFailed')
+      );
+    });
+  }
+
+  /** @override */
+  _onDeleteDescendantDocuments(
+    parent,
+    collection,
+    documents,
+    ids,
+    options,
+    userId
+  ) {
+    super._onDeleteDescendantDocuments(
+      parent,
+      collection,
+      documents,
+      ids,
+      options,
+      userId
+    );
+    if (collection !== 'items' || userId !== game.user?.id) return;
+    deleteInstalledImplantOptions(this, documents, options).catch((error) => {
+      console.error(error);
+    });
   }
 
   async _preUpdate(changed, options, userId) {

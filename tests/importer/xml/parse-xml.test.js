@@ -1,25 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { elementToRecord } from '@importer/xml/parse-xml.js';
-
-/**
- * Builds a minimal DOM-like node usable by elementToRecord, which only reads
- * `tagName`, `children`, `textContent` and `attributes`.
- *
- * @param {string} tagName
- * @param {string | Array} value - leaf text, or child nodes
- * @param {Record<string, string>} [attrs] - XML attributes
- * @returns {{ tagName: string, children: any[], textContent: string, attributes: Array<{ name: string, value: string }> }}
- */
-function node(tagName, value, attrs = {}) {
-  const attributes = Object.entries(attrs).map(([name, val]) => ({
-    name,
-    value: val,
-  }));
-  if (Array.isArray(value)) {
-    return { tagName, children: value, textContent: '', attributes };
-  }
-  return { tagName, children: [], textContent: value, attributes };
-}
+import { describe, it, expect, afterEach, vi } from 'vitest';
+import { elementToRecord, parseXmlDocument } from '@importer/xml/parse-xml.js';
+import { node } from '../../helpers/xml-node.js';
 
 describe('elementToRecord', () => {
   it('reads leaf children as strings', () => {
@@ -88,4 +69,67 @@ describe('elementToRecord', () => {
       skills: { skill: ['Assensing', 'Dodge'], group: 'Influence' },
     });
   });
+
+  it('appends further repeated tags to an existing array', () => {
+    const el = node('critter', [
+      node('skills', [
+        node('skill', 'Assensing'),
+        node('skill', 'Dodge'),
+        node('skill', 'Perception'),
+        node('group', 'Influence'),
+      ]),
+    ]);
+    expect(elementToRecord(el)).toEqual({
+      skills: {
+        skill: ['Assensing', 'Dodge', 'Perception'],
+        group: 'Influence',
+      },
+    });
+  });
+});
+
+describe('parseXmlDocument', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /**
+   * @param {object | null} parserError
+   * @returns {object}
+   */
+  function stubParser(parserError) {
+    const doc = {
+      querySelector: (selector) =>
+        selector === 'parsererror' ? parserError : null,
+    };
+    vi.stubGlobal(
+      'DOMParser',
+      class {
+        parseFromString(xml, type) {
+          doc.args = [xml, type];
+          return doc;
+        }
+      }
+    );
+    return doc;
+  }
+
+  it('returns the parsed XML document', () => {
+    const doc = stubParser(null);
+    expect(parseXmlDocument('<root/>')).toBe(doc);
+    expect(doc.args).toEqual(['<root/>', 'application/xml']);
+  });
+
+  it('throws the trimmed parser error text', () => {
+    stubParser({ textContent: '  Test parse error  ' });
+    expect(() => parseXmlDocument('<root')).toThrow(/^Test parse error$/);
+  });
+
+  it.each([[''], [null]])(
+    'falls back to a generic message for parser error text %j',
+    (textContent) => {
+      stubParser({ textContent });
+      expect(() => parseXmlDocument('<root')).toThrow('Invalid XML document.');
+    }
+  );
 });

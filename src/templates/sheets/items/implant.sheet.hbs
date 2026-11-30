@@ -1,5 +1,12 @@
 <div class="item-sheet-body">
-  {{> item-sheet-header nameKey="sr4.item.name"}}
+  {{#> item-sheet-header nameKey="sr4.item.name"}}
+    {{#if (eq system.type "CYBERWARE")}}
+      <label data-tooltip="{{localize 'sr4.implant.adapsinHint'}}">
+        <span>{{localize 'sr4.implant.adapsin'}}</span>
+        <input type="checkbox" class="sr4-checkbox" data-field="system.adapsin" {{#if system.adapsin}}checked{{/if}} />
+      </label>
+    {{/if}}
+  {{/"item-sheet-header"}}
 
   <table class="item-stats-table">
     <thead>

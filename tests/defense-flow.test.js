@@ -123,13 +123,70 @@ describe('DefenseFlow.start — existing damage types (no behavior change)', () 
     await DefenseFlow.start(defender, 'Actor.attacker1', 3, weapon);
 
     expect(openSoakDialogMock).toHaveBeenCalledTimes(1);
-    const [, baseDamage, , effectiveArmor] = openSoakDialogMock.mock.calls[0];
+    const [, baseDamage, isPhysical, effectiveArmor] =
+      openSoakDialogMock.mock.calls[0];
     expect(baseDamage).toBe(8);
     expect(effectiveArmor).toBe(3);
     expect(defaultSoakPoolMock).toHaveBeenCalledWith(
       defender,
       3,
+      isPhysical,
       expect.any(Number)
+    );
+  });
+});
+
+describe('DefenseFlow.start — soak damage type', () => {
+  it('soaks physical damage as physical when it exceeds the armor', async () => {
+    const defender = makeDefender({ impact: 5 });
+    const weapon = makeWeapon({ damageType: 'PHYSICAL', ap: 0 });
+
+    await DefenseFlow.start(defender, 'Actor.attacker1', 3, weapon);
+
+    expect(defaultSoakPoolMock).toHaveBeenCalledWith(defender, 5, true, 0);
+    expect(openSoakDialogMock.mock.calls[0][2]).toBe(true);
+  });
+
+  it('soaks physical damage as stun when it equals the armor', async () => {
+    const defender = makeDefender({ impact: 8 });
+    const weapon = makeWeapon({ damageType: 'PHYSICAL', ap: 0 });
+
+    await DefenseFlow.start(defender, 'Actor.attacker1', 3, weapon);
+
+    expect(defaultSoakPoolMock).toHaveBeenCalledWith(defender, 8, false, 0);
+    expect(openSoakDialogMock.mock.calls[0][2]).toBe(false);
+  });
+});
+
+describe('DefenseFlow.start — soak routing', () => {
+  it('hands the combat context to the damage decision without the soak workflow', async () => {
+    globalThis.game.settings.get = (_scope, key) =>
+      key === 'combatDefenseWorkflow';
+    const defender = makeDefender();
+    const weapon = makeWeapon({ damageType: 'PHYSICAL' });
+
+    await DefenseFlow.start(defender, 'Actor.attacker1', 3, weapon);
+
+    expect(sendDecisionMessageMock).toHaveBeenCalledWith(
+      defender,
+      8,
+      true,
+      'combat',
+      expect.objectContaining({ attack: { gelRounds: false } })
+    );
+    expect(openSoakDialogMock).not.toHaveBeenCalled();
+  });
+
+  it('offers the soak roll in chat mode', async () => {
+    await DefenseFlow.start(
+      makeDefender(),
+      'Actor.attacker1',
+      3,
+      makeWeapon({ damageType: 'PHYSICAL' })
+    );
+
+    expect(requestReactiveDecisionMock).toHaveBeenCalledWith(
+      expect.objectContaining({ dialogKind: 'SOAK', chatModeSupported: true })
     );
   });
 });

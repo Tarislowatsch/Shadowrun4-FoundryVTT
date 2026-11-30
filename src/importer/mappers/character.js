@@ -1,102 +1,84 @@
-import {
-  englishOr,
-  isTrue,
-  lower,
-  mappedName,
-  parseNumber,
-  sourceOf,
-  upper,
-} from './helpers.js';
-import { ATTRIBUTE_ABBR_TO_KEY } from './constants.js';
-import { resolveMagicSplit } from '@domains/magic/split.js';
+import { englishOr, isTrue, lower, parseNumber, upper } from './helpers.js';
+import { ATTRIBUTE_ABBR_TO_KEY, ATTRIBUTE_MAP } from './constants.js';
+import { skillCategory, toImportSkill } from './skills.js';
+import { systemApi } from '@sheets/importer/system-api.js';
 
-/** @type {Array<[string, string]>} [xmlAbbr, metatypeModelKey] */
-const LIMIT_ATTR_MAP = [
-  ['BOD', 'body'],
-  ['AGI', 'agility'],
-  ['REA', 'reaction'],
-  ['STR', 'strength'],
-  ['CHA', 'charisma'],
-  ['INT', 'intuition'],
-  ['LOG', 'logic'],
-  ['WIL', 'willpower'],
-  ['INI', 'initiative'],
-  ['EDG', 'edge'],
-  ['MAG', 'magic'],
-  ['RES', 'resonance'],
-  ['ESS', 'essence'],
-];
-
-/**
- * @type {Array<[string, string]>}
- */
-const TRADITION_PREFIXES = [
-  ['hermet', 'HERMETIC'],
-  ['scham', 'SHAMAN'],
-  ['shaman', 'SHAMAN'],
-  ['wicca', 'WICCA'],
-  ['chaos', 'CHAOS'],
-];
-
-/**
- * @type {Record<string, string>}
- */
-const SKILL_CATEGORY_MAP = {
-  academic: 'academic',
-  professional: 'academic',
-  interest: 'hobby',
-  hobby: 'hobby',
-  street: 'street',
-  language: 'language',
-  combat: 'combat',
-  physical: 'physical',
-  social: 'social',
-  technical: 'technical',
-  vehicle: 'vehicle',
-  magical: 'magic',
-  resonance: 'resonance',
-};
+/** @type {Readonly<Record<string, string>>} */
+export const GERMAN_TRADITION_NAMES = Object.freeze({
+  aborigines: 'ABORIGINAL',
+  aztekisch: 'AZTEC',
+  'schwarze magie': 'BLACK_MAGIC',
+  buddistisch: 'BUDDHIST',
+  buddhistisch: 'BUDDHIST',
+  chaosmagie: 'CHAOS_MAGIC',
+  'christliche theurgie': 'CHRISTIAN_THEURGY',
+  druidisch: 'DRUIDIC',
+  ägyptisch: 'EGYPTIAN',
+  'wicca (gardner)': 'GARDNERIAN_WICCA',
+  'wicca (göttlich)': 'GODDESS_WICCA',
+  hermetisch: 'HERMETIC',
+  hinduistisch: 'HINDU',
+  insektisch: 'INSECT',
+  islamisch: 'ISLAMIC',
+  nordisch: 'NORSE',
+  'pfad des rades': 'PATH_OF_THE_WHEEL',
+  vergifter: 'POISONER',
+  psionisch: 'PSIONIC',
+  kabbalistisch: 'QABBALISTIC',
+  rastafarisch: 'RASTAFARIAN',
+  schamanisch: 'SHAMANIC',
+  shintō: 'SHINTO',
+  'trad. hexenkunst': 'WITCHCRAFT',
+  zarathustrisch: 'ZOROASTRIAN',
+});
 
 /**
  * @param {unknown} raw
  * @returns {string}
  */
-function resolveTradition(raw) {
-  const normalized = lower(raw);
-  const match = TRADITION_PREFIXES.find(([prefix]) =>
-    normalized.startsWith(prefix)
+function traditionFromName(raw) {
+  const name = lower(raw);
+  const key = name.toUpperCase().replace(/\s+/g, '_');
+  if (systemApi().import.vocabulary.traditions.includes(key)) return key;
+  return GERMAN_TRADITION_NAMES[name] ?? '';
+}
+
+/**
+ * @param {Record<string, any>} character
+ * @returns {string}
+ */
+function resolveTradition(character) {
+  return (
+    traditionFromName(character.tradition_english) ||
+    traditionFromName(character.tradition)
   );
-  return match?.[1] ?? 'NONE';
 }
 
 /**
  * @param {unknown} drain
- * @param {string} tradition
- * @returns {'LOGIC' | 'CHARISMA' | 'INTUITION'}
+ * @returns {'' | 'LOGIC' | 'CHARISMA' | 'INTUITION'}
  */
-function resolveDrainAttribute(drain, tradition) {
+function resolveDrainAttribute(drain) {
   const s = upper(drain);
   if (/\bCHA\b/.test(s)) return 'CHARISMA';
   if (/\bLOG\b/.test(s)) return 'LOGIC';
   if (/\bINT\b/.test(s)) return 'INTUITION';
-  return tradition === 'HERMETIC' ? 'LOGIC' : 'CHARISMA';
+  return '';
 }
 
 /**
  * @param {Record<string, string>} attributes
  * @returns {Record<string, number>}
  */
-function mapSheetStats(attributes) {
+function toImportAttributes(attributes) {
   /** @type {Record<string, number>} */
-  const stats = {};
+  const values = {};
   for (const [abbr, key] of Object.entries(ATTRIBUTE_ABBR_TO_KEY)) {
     const raw = attributes?.[abbr];
-    if (raw === undefined) continue;
-    if (key === 'ESSENCE') continue;
-    stats[key] = parseNumber(raw, 0);
+    if (raw === undefined || key === 'ESSENCE') continue;
+    values[key] = parseNumber(raw, 0);
   }
-  if (stats.EDGE !== undefined) stats.CURRENTEDGE = stats.EDGE;
-  return stats;
+  return values;
 }
 
 /**
@@ -112,34 +94,22 @@ export function parseConnectionRating(raw) {
 }
 
 /**
- * @param {Array<Record<string, unknown>>} contacts
- * @returns {Record<string, SR4Connection>}
+ * @param {Array<Record<string, unknown>>} [contacts]
+ * @returns {Array<{ name: string, archetype: string, connection: number, groupConnection: number, loyalty: number, type: 'Contact' | 'Enemy' }>}
  */
-export function mapConnections(contacts) {
-  /** @type {Record<string, object>} */
-  const connections = {};
-  (contacts ?? []).forEach((contact, index) => {
+export function toImportConnections(contacts) {
+  return (contacts ?? []).map((contact) => {
     const rawName = String(contact.name ?? '').trim();
     const suffix = rawName.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
-    const { connection, groupConnection } = parseConnectionRating(
-      contact.connection
-    );
-    connections[`c${index}`] = {
+    return {
       name: suffix ? suffix[1].trim() : rawName,
       archetype: suffix ? suffix[2].trim() : '',
-      connection,
-      groupConnection,
+      ...parseConnectionRating(contact.connection),
       loyalty: parseNumber(contact.loyalty, 1),
       type: upper(contact.type) === 'ENEMY' ? 'Enemy' : 'Contact',
-      notes: '',
     };
   });
-  return connections;
 }
-
-/**
- * @typedef {import('@models/actor/basecharacter.model').SR4Connection} SR4Connection
- */
 
 /**
  * @param {Array<Record<string, unknown>>} [qualities]
@@ -164,105 +134,80 @@ export function resolveEssenceModifiers(qualities) {
 
 /**
  * @param {Record<string, any>} character
- * @param {number} magicAttribute
- * @returns {{ spellpower: number, powerPoints: number }}
+ * @returns {number}
  */
-function mapMagicSplit(character, magicAttribute) {
-  const magician = isTrue(character.magician);
-  const adept = isTrue(character.adept);
+function powerPointsOf(character) {
   const raw =
     character.powerpoints ?? character.totalpowerpoints ?? character.magadept;
-  const powerPoints = raw === undefined ? 0 : parseNumber(raw, 0);
-  const { spellpower, powerPoints: clamped } = resolveMagicSplit(
-    {
-      magician,
-      adept,
-      spellpower: magicAttribute - powerPoints,
-      powerPoints,
-    },
-    magicAttribute
-  );
-  return { spellpower, powerPoints: clamped };
+  return raw === undefined ? 0 : parseNumber(raw, 0);
 }
 
 /**
  * @param {Record<string, any>} character
  * @param {{ biocompatibility?: string, sensitiveSystem?: boolean }} [essenceModifiers]
- * @returns {{ name: string, img: string|null, system: object }}
+ * @returns {Record<string, any> & { actorType: 'character', name: string }}
  */
-export function mapCharacterSystem(character, essenceModifiers = {}) {
-  const tradition = resolveTradition(character.tradition);
+export function toImportCharacter(character, essenceModifiers = {}) {
   const mugshot = String(character.mugshotbase64 ?? '').trim();
-  const sheetStats = mapSheetStats(character.attributes ?? {});
-
   return {
+    actorType: 'character',
     name:
       String(character.alias ?? '').trim() ||
       String(character.name ?? '').trim() ||
       'Imported Character',
-    img: mugshot ? `data:image/jpeg;base64,${mugshot}` : null,
-    system: {
-      sheetStats,
-      metaData: {
-        nuyen: parseNumber(character.nuyen, 0),
-        karma: parseNumber(character.karma, 0),
-        totalKarma: parseNumber(character.totalkarma, 0),
-        streetCred: parseNumber(character.totalstreetcred, 0),
-        notoriety: parseNumber(character.totalnotoriety, 0),
-        publicAwareness: parseNumber(character.totalpublicawareness, 0),
-        age: parseNumber(character.age, 25),
-      },
-      descriptionAndNotes: {
-        metatype: String(character.metatype ?? '').trim() || 'Human',
-        gender: String(character.sex ?? '').trim() || 'Unknown',
-        height: String(character.height ?? '').trim(),
-        weight: String(character.weight ?? '').trim(),
-        eyes: String(character.eyes ?? '').trim(),
-        hair: String(character.hair ?? '').trim(),
-        skin: String(character.skin ?? '').trim(),
-        bio: String(character.background ?? character.description ?? '').trim(),
-        notes: String(character.gamenotes ?? '').trim(),
-      },
-      magic: {
-        magician: isTrue(character.magician),
-        adept: isTrue(character.adept),
-        tradition,
-        drainAttribute: resolveDrainAttribute(character.drain, tradition),
-        ...mapMagicSplit(character, sheetStats.MAGIC ?? 0),
-      },
-      technomancer: isTrue(character.technomancer),
+    image: mugshot ? `data:image/jpeg;base64,${mugshot}` : '',
+    attributes: toImportAttributes(character.attributes ?? {}),
+    metadata: {
+      nuyen: parseNumber(character.nuyen, 0),
+      karma: parseNumber(character.karma, 0),
+      totalKarma: parseNumber(character.totalkarma, 0),
+      streetCred: parseNumber(character.totalstreetcred, 0),
+      notoriety: parseNumber(character.totalnotoriety, 0),
+      publicAwareness: parseNumber(character.totalpublicawareness, 0),
+      age: parseNumber(character.age, 25),
+    },
+    description: {
+      metatype: String(character.metatype ?? '').trim() || 'Human',
+      gender: String(character.sex ?? '').trim() || 'Unknown',
+      height: String(character.height ?? '').trim(),
+      weight: String(character.weight ?? '').trim(),
+      eyes: String(character.eyes ?? '').trim(),
+      hair: String(character.hair ?? '').trim(),
+      skin: String(character.skin ?? '').trim(),
+      bio: String(character.background ?? character.description ?? '').trim(),
+      notes: String(character.gamenotes ?? '').trim(),
+    },
+    magic: {
+      magician: isTrue(character.magician),
+      adept: isTrue(character.adept),
+      tradition: resolveTradition(character),
+      drainAttribute: resolveDrainAttribute(character.drain),
+      powerPoints: powerPointsOf(character),
+    },
+    technomancer: isTrue(character.technomancer),
+    essenceModifiers: {
       biocompatibility: essenceModifiers.biocompatibility ?? '',
       sensitiveSystem: essenceModifiers.sensitiveSystem ?? false,
-      connections: mapConnections(character.contacts),
-      conditionMonitor: {
-        physical: { value: parseNumber(character.physicalcmfilled, 0) },
-        stun: { value: parseNumber(character.stuncmfilled, 0) },
-      },
+    },
+    connections: toImportConnections(character.contacts),
+    damage: {
+      physical: parseNumber(character.physicalcmfilled, 0),
+      stun: parseNumber(character.stuncmfilled, 0),
     },
   };
 }
 
 /**
  * @param {Record<string, unknown>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-export function mapCharacterSkill(record) {
-  const knowledge = isTrue(record.knowledge);
-  const rawCategory = englishOr(record, 'skillcategory')
-    .replace(/\s*Active\s*$/i, '')
-    .toLowerCase();
+export function toImportCharacterSkill(record) {
   return {
-    name: mappedName(record, 'Unnamed Skill'),
-    type: 'Skill',
-    system: {
-      attribute: ATTRIBUTE_ABBR_TO_KEY[upper(record.attribute)] ?? '',
-      category: SKILL_CATEGORY_MAP[rawCategory] ?? 'misc',
-      group: String(record.skillgroup ?? '').trim(),
-      type: knowledge ? 'knowledge' : 'active',
-      rating: parseNumber(record.rating, 0),
-      specialization: String(record.spec ?? '').trim(),
-      source: sourceOf(record),
-    },
+    ...toImportSkill(record),
+    skillType: isTrue(record.knowledge) ? 'knowledge' : 'active',
+    category: skillCategory(englishOr(record, 'skillcategory')),
+    rating: parseNumber(record.rating, 0),
+    specialization: String(record.spec ?? '').trim(),
   };
 }
 
@@ -290,18 +235,17 @@ const GERMAN_METATYPE_NAMES = Object.freeze({
 
 /**
  * @param {Record<string, any>} character
- * @param {{ system?: { qualities?: { positive?: string[], negative?: string[] }, powers?: string[], optionalPowers?: string[] } } | null} [template]
- * @returns {{ name: string, type: string, system: object } | null}
+ * @returns {Partial<import('./templates.js').ImportMetatypeData> & { itemType: 'metatype', name: string } | null}
  */
-export function mapCharacterMetatype(character, template = null) {
+export function toImportCharacterMetatype(character) {
   const metatypeName = String(character.metatype ?? '').trim();
   if (!metatypeName) return null;
 
   const limits = character.attributeLimits ?? {};
   /** @type {Record<string, { min: number, max: number, aug: number }>} */
   const attributes = {};
-  for (const [abbr, key] of LIMIT_ATTR_MAP) {
-    const limit = limits[abbr];
+  for (const [abbr, key] of ATTRIBUTE_MAP) {
+    const limit = limits[upper(abbr)];
     if (limit) {
       attributes[key] = {
         min: parseNumber(limit.min, 0),
@@ -312,27 +256,13 @@ export function mapCharacterMetatype(character, template = null) {
   }
 
   const metavariant = String(character.metavariant ?? '').trim();
-  const movement = String(character.movement ?? '').trim();
 
   return {
+    itemType: 'metatype',
     name: metavariant || metatypeName,
-    type: 'Metatype',
-    system: {
-      category: 'Metahuman',
-      bp: 0,
-      baseMetatype: metavariant ? metatypeName : '',
-      attributes,
-      movement,
-      qualities: {
-        positive: [...(template?.system?.qualities?.positive ?? [])],
-        negative: [...(template?.system?.qualities?.negative ?? [])],
-      },
-      reach: 0,
-      armorBallistic: 0,
-      armorImpact: 0,
-      powers: [...(template?.system?.powers ?? [])],
-      optionalPowers: [...(template?.system?.optionalPowers ?? [])],
-      source: '',
-    },
+    baseMetatype: metavariant ? metatypeName : '',
+    attributes,
+    movement: String(character.movement ?? '').trim(),
+    templateNames: metatypeLookupNames(character),
   };
 }

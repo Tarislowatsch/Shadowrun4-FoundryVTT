@@ -15,4 +15,3 @@ export * from './skill-translations/index.js';
 export * from './spells.js';
 export * from './weapons.js';
 export * from './templates.js';
-export * from './vehicle.js';

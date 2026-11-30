@@ -1,24 +1,45 @@
-import { mappedName, sourceOf, upper } from './helpers.js';
+import { importSourceOf, lower, mappedName, upper } from './helpers.js';
 import { ATTRIBUTE_ABBR_TO_KEY } from './constants.js';
+
+/** @type {Readonly<Record<string, string>>} */
+const SKILL_CATEGORY_MAP = Object.freeze({
+  academic: 'ACADEMIC',
+  professional: 'ACADEMIC',
+  interest: 'HOBBY',
+  hobby: 'HOBBY',
+  street: 'STREET',
+  language: 'LANGUAGE',
+  combat: 'COMBAT',
+  physical: 'PHYSICAL',
+  social: 'SOCIAL',
+  technical: 'TECHNICAL',
+  vehicle: 'VEHICLE',
+  magical: 'MAGIC',
+  resonance: 'RESONANCE',
+});
+
+/**
+ * @param {unknown} raw
+ * @returns {string}
+ */
+export function skillCategory(raw) {
+  return SKILL_CATEGORY_MAP[lower(raw).replace(/\s*active$/, '')] ?? 'MISC';
+}
 
 /**
  * @param {Record<string, string | string[]>} record
- * @returns {{ name: string, type: string, system: object }}
+ * @returns {object}
  */
-export function mapSkill(record) {
-  const rawCategory = String(record.category ?? '').trim();
-  const isActive = /\bActive\b/i.test(rawCategory);
-  const category = rawCategory.replace(/\s*Active\s*$/i, '').toLowerCase();
+export function toImportSkill(record) {
   return {
+    itemType: 'skill',
     name: mappedName(record, 'Unnamed Skill'),
-    type: 'Skill',
-    system: {
-      attribute: ATTRIBUTE_ABBR_TO_KEY[upper(record.attribute)] ?? '',
-      category: category || 'misc',
-      group: String(record.skillgroup ?? '').trim(),
-      type: isActive ? 'active' : 'knowledge',
-      rating: 0,
-      source: sourceOf(record),
-    },
+    skillType: /\bactive\b/.test(lower(record.category))
+      ? 'active'
+      : 'knowledge',
+    attribute: ATTRIBUTE_ABBR_TO_KEY[upper(record.attribute)] ?? '',
+    category: skillCategory(record.category),
+    group: String(record.skillgroup ?? '').trim(),
+    source: importSourceOf(record),
   };
 }

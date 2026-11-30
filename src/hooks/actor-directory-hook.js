@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { CharacterImporterApp } from '@sheets/importer/character-importer-app.js';
+import { isImporterModuleActive } from '@utils/game/importer-module.js';
 
 export class ActorDirectoryHook {
   constructor() {
@@ -12,7 +13,7 @@ export class ActorDirectoryHook {
    * @returns {void}
    */
   #onRender(app, html) {
-    if (!game.user?.isGM) return;
+    if (!game.user?.isGM || isImporterModuleActive()) return;
 
     const root = html instanceof HTMLElement ? html : html?.[0];
     if (!root || root.querySelector('[data-sr4-character-import]')) return;
