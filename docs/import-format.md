@@ -352,7 +352,7 @@ toItemData({
 | ------------------ | --------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `attributes`       | `object`        | no       |         | Attribute values keyed by `attributes`, e.g. `BODY`. See below.                                                                            |
 | `metadata`         | `object`        | no       |         | `nuyen`, `karma`, `totalKarma`, `streetCred`, `notoriety`, `publicAwareness` (`integer`, default `0`) and `age` (`integer`, default `25`). |
-| `description`      | `object`        | no       |         | `metatype`, `gender`, `height`, `weight`, `eyes`, `hair`, `skin`, `bio` and `notes` as text, default `''`.                                 |
+| `description`      | `object`        | no       |         | `realName`, `metatype`, `gender`, `height`, `weight`, `eyes`, `hair`, `skin`, `bio` and `notes` as text, default `''`.                                |
 | `magic`            | `object`        | no       |         | See below.                                                                                                                                 |
 | `technomancer`     | `boolean`       | no       | `false` | The character is a technomancer.                                                                                                           |
 | `essenceModifiers` | `object`        | no       |         | `biocompatibility` (`biocompatibilityTypes` or `''`) and `sensitiveSystem` (`boolean`), as for [`implant`](#implant).                      |

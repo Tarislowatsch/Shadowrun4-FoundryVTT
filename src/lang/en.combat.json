@@ -205,6 +205,39 @@
       "title": "Defense Roll",
       "wideBurstMalus": "Wide Burst"
     },
+    "healing": {
+      "assistants": "Skilled assistants (+1 each, max +3)",
+      "blocked": {
+        "noDamage": "{name} has no damage on this monitor to heal.",
+        "overflow": "{name} is in overflow and needs medical attention before resting heals Physical damage.",
+        "stunFirst": "{name} must heal Stun damage before resting heals Physical damage."
+      },
+      "condition": {
+        "AVERAGE": "Average (indoors)",
+        "BAD": "Bad (combat, bad weather, swamp)",
+        "GOOD": "Good (sterilized med facility)",
+        "POOR": "Poor (street or wilderness)",
+        "TERRIBLE": "Terrible (fire, severe storm)"
+      },
+      "conditions": "Conditions",
+      "interval": {
+        "day": "1 day",
+        "hour": "1 hour"
+      },
+      "medkitRating": "Medkit/autodoc rating (0 = no supplies, −3)",
+      "patient": {
+        "awakened": "Magician, adept or technomancer",
+        "implants": "Implants (−1 per 2 Essence lost)"
+      },
+      "pool": "Healing pool",
+      "rest": "Rest",
+      "slowerHealing": "Slower Healing: wound modifiers apply",
+      "summary": {
+        "healed": "Healed: {boxes}",
+        "restTime": "Resting time: {time}"
+      },
+      "title": "Natural Healing"
+    },
     "modifiers": {
       "blockModifier": "Block Modifier",
       "combat": "Combat",

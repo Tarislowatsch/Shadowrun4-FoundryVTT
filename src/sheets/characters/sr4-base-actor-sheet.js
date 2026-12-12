@@ -25,6 +25,7 @@ import {
   onRollAction,
   onRollDerivedStat,
   onRollAttribute,
+  onRestHeal,
 } from './roll-actions.js';
 import {
   onCreateElementResistance,
@@ -60,6 +61,7 @@ export default class SR4BaseActorSheet extends foundry.applications.api.Handleba
       rollAction: onRollAction,
       rollDerivedStat: onRollDerivedStat,
       rollAttribute: onRollAttribute,
+      restHeal: onRestHeal,
       createElementResistance: onCreateElementResistance,
       deleteElementResistance: onDeleteElementResistance,
       addVisionMode: onAddVisionMode,

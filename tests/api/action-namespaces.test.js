@@ -8,6 +8,11 @@ vi.mock('@domains/combat/dialogs/attack.js', () => ({
   handleAttackRoll: vi.fn(async () => {}),
 }));
 
+vi.mock('@domains/healing/flow/natural-healing-flow.js', () => ({
+  rest: vi.fn(async () => 'rested'),
+  canRest: vi.fn(() => true),
+}));
+
 import { buildSystemApi } from '@api/system-api.js';
 import { handleAttackRoll } from '@domains/combat/dialogs/attack.js';
 import { handleSkillRoll } from '@domains/combat/dialogs/skills.js';
@@ -32,6 +37,7 @@ import {
 import { findLinkedActors } from '@domains/summoned-entity/owner-link.js';
 import { confirmAndUnlink } from '@domains/summoned-entity/dialogs/unlink.js';
 import { getAllEffectTemplates } from '@effects/world-effect-templates.js';
+import { canRest, rest } from '@domains/healing/flow/natural-healing-flow.js';
 
 const actor = { id: 'actor' };
 const target = { id: 'target' };
@@ -137,6 +143,29 @@ describe('system API action namespaces', () => {
     expect(buildSystemApi().effects.templates).toBe(getAllEffectTemplates);
   });
 
+  it('hands out natural healing', async () => {
+    const { healing } = buildSystemApi();
+    const character = { type: 'npc' };
+    expect(healing.TRACKS).toEqual(['stun', 'physical']);
+    await expect(healing.rest(character, 'stun')).resolves.toBe('rested');
+    expect(rest).toHaveBeenCalledWith(character, 'stun');
+    expect(healing.canRest(character, 'physical')).toBe(true);
+    expect(canRest).toHaveBeenCalledWith(character, 'physical');
+  });
+
+  it.each([
+    [{ type: 'spirit' }, 'stun', 'spirit cannot heal by resting'],
+    [{ type: 'character' }, 'matrix', 'Not a healing track: matrix'],
+  ])('rejects resting for %j on %s', async (healer, track, message) => {
+    const { healing } = buildSystemApi();
+    await expect(healing.rest(healer, track)).rejects.toThrow(
+      new TypeError(message)
+    );
+    expect(() => healing.canRest(healer, track)).toThrow(
+      new TypeError(message)
+    );
+  });
+
   it('freezes the action namespaces', () => {
     const api = buildSystemApi();
     for (const ns of [
@@ -150,11 +179,13 @@ describe('system API action namespaces', () => {
       'initiative',
       'linkedActors',
       'effects',
+      'healing',
     ]) {
       expect(Object.isFrozen(api[ns]), ns).toBe(true);
     }
     expect(Object.isFrozen(api.rolls.ACTION_CATEGORIES)).toBe(true);
     expect(Object.isFrozen(api.rigging.CONTROL_MODES)).toBe(true);
     expect(Object.isFrozen(api.initiative.REALMS)).toBe(true);
+    expect(Object.isFrozen(api.healing.TRACKS)).toBe(true);
   });
 });

@@ -91,6 +91,7 @@
     },
     "bonus": {
       "generalModifier": "General Modifier",
+      "healingModifier": "Healing Modifier",
       "overflowBonus": "Overflow Bonus",
       "physicalSoakBonus": "Soak Bonus (Physical)",
       "soakBonus": "Soak Bonus",

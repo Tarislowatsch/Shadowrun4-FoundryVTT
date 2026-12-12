@@ -27,6 +27,10 @@ import {
 import { confirmAndUnlink } from '@domains/summoned-entity/dialogs/unlink.js';
 import { getAllEffectTemplates } from '@effects/world-effect-templates.js';
 import { ACTION_CATEGORY_VALUES } from '@models/actions/actions.model.js';
+import { HEALING_TRACKS } from '@domains/healing/natural-healing.js';
+import { canRest, rest } from '@domains/healing/flow/natural-healing-flow.js';
+
+const HEALING_ACTOR_TYPES = new Set(['character', 'npc']);
 
 /**
  * @param {import('@documents/index').SR4Actor} actor
@@ -50,6 +54,19 @@ function ownerLinkField(actorType) {
   return Object.hasOwn(OWNER_LINK_FIELDS, actorType)
     ? OWNER_LINK_FIELDS[actorType]
     : undefined;
+}
+
+/**
+ * @param {any} actor
+ * @param {string} track
+ */
+function assertHealing(actor, track) {
+  if (!HEALING_ACTOR_TYPES.has(actor.type)) {
+    throw new TypeError(`${actor.type} cannot heal by resting`);
+  }
+  if (!HEALING_TRACKS.includes(track)) {
+    throw new TypeError(`Not a healing track: ${track}`);
+  }
 }
 
 export function buildActionNamespaces() {
@@ -98,5 +115,16 @@ export function buildActionNamespaces() {
       ownerLinkField,
     },
     effects: { templates: getAllEffectTemplates },
+    healing: {
+      TRACKS: HEALING_TRACKS,
+      rest: async (actor, track) => {
+        assertHealing(actor, track);
+        return rest(actor, track);
+      },
+      canRest: (actor, track) => {
+        assertHealing(actor, track);
+        return canRest(actor, track);
+      },
+    },
   };
 }

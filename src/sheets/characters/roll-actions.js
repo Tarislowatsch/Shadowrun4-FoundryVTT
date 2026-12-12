@@ -7,6 +7,7 @@ import {
 import { handleAttackRoll } from '@domains/combat/dialogs/index.js';
 import { reloadWeapon } from '@domains/combat/weapons.js';
 import { ActionCategory } from '@models/actions/actions.model';
+import { rest } from '@domains/healing/flow/natural-healing-flow.js';
 
 export async function onAttackRoll(event, target) {
   const itemId = target.closest('[data-item-id]')?.dataset.itemId;
@@ -61,4 +62,9 @@ export async function onRollDerivedStat(event, target) {
 export async function onRollAttribute(event, target) {
   const attribute = target.dataset.attribute;
   if (attribute) await openAttributeRollDialog(this.actor, attribute);
+}
+
+export async function onRestHeal(event, target) {
+  const track = target.dataset.type;
+  if (track) await rest(this.actor, track);
 }

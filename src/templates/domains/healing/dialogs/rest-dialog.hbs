@@ -1,0 +1,33 @@
+<form class="rest-roll-dialog">
+  <div class="form-group">
+    <span>
+      {{localize "sr4.healing.pool"}}:
+      {{#each parts}}{{#unless @first}}, {{/unless}}{{localize label}} {{ value }}{{/each}}
+      = <strong>{{ numDice }}</strong>
+    </span>
+  </div>
+  {{#if slowerHealing}}
+  <div class="form-group">
+    <em>{{localize "sr4.healing.slowerHealing"}}</em>
+  </div>
+  {{/if}}
+  <div class="form-group">
+    <label for="healingCondition">{{localize "sr4.healing.conditions"}}</label>
+    <select id="healingCondition" name="healingCondition">
+      {{#each conditions}}
+      <option value="{{ key }}" {{#if (eq key ../selectedCondition)}}selected{{/if}}>{{localize label}} ({{ value }})</option>
+      {{/each}}
+    </select>
+  </div>
+  <div class="form-group">
+    <label for="medkitRating">{{localize "sr4.healing.medkitRating"}}</label>
+    <input type="number" id="medkitRating" name="medkitRating" value="0" min="0" />
+  </div>
+  <div class="form-group">
+    <label for="assistants">{{localize "sr4.healing.assistants"}}</label>
+    <input type="number" id="assistants" name="assistants" value="0" min="0" max="{{ maxAssistants }}" />
+  </div>
+  {{> bonus-input}}
+  {{> malus-input}}
+  {{> edge-checkbox}}
+</form>

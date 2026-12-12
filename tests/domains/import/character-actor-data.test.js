@@ -28,6 +28,7 @@ describe('toActorData – character', () => {
             age: 31,
           },
           description: {
+            realName: 'Testname',
             metatype: 'Testvolk',
             gender: 'W',
             height: '170',
@@ -81,6 +82,7 @@ describe('toActorData – character', () => {
           age: 31,
         },
         descriptionAndNotes: {
+          realName: 'Testname',
           metatype: 'Testvolk',
           gender: 'W',
           height: '170',
@@ -145,6 +147,7 @@ describe('toActorData – character', () => {
           age: 25,
         },
         descriptionAndNotes: {
+          realName: '',
           metatype: '',
           gender: '',
           height: '',

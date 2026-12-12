@@ -125,6 +125,7 @@ export const SR4EffectTargets = Object.freeze({
   'system.modifiers.soakBonus': 'sr4.bonus.soakBonus',
   'system.modifiers.physicalSoakBonus': 'sr4.bonus.physicalSoakBonus',
   'system.modifiers.stunSoakBonus': 'sr4.bonus.stunSoakBonus',
+  'system.modifiers.healingModifier': 'sr4.bonus.healingModifier',
   ...Object.fromEntries(
     Object.values(Senses).map((key) => [
       `system.modifiers.senseBonuses.${key}`,

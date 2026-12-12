@@ -257,6 +257,10 @@
         "save": "Speichern",
         "title": "Rigger-Fertigkeits-Zuordnung"
       },
+      "slowerHealing": {
+        "hint": "Wundmodifikatoren gelten bei der natürlichen Heilung, und Rasten gegen körperlichen Schaden würfelt nur Konstitution statt Konstitution x 2 (SR4A S. 252).",
+        "name": "Heilung: Langsamere Heilung (Optionalregel)"
+      },
       "sourceBooksMenu": {
         "addRow": "Buch hinzufügen",
         "codePlaceholder": "Buchcode, z.B. SR4",

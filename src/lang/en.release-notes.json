@@ -33,6 +33,9 @@
             "Import problems such as skipped items, unknown ammunition or invalid data now appear as one chat report for the GMs and the importing user instead of many notifications.",
             "Re-import: items, effects and linked spirits, sprites and vehicles from an earlier import are recognized and updated; items and actors made by hand stay untouched. The system asks before it removes linked actors missing from the new export.",
             "Import: armor mods are installed on their armor and cyberware options sit inside their implant; mentor spirits, adept power levels and the Exceptional Attribute choice are read correctly, and re-import keeps the current Edge."
+          ],
+          "32": [
+            "Natural healing: a rest button next to the Stun and Physical condition monitors rolls the healing test for one hour or one day of rest (SR4A p. 252), with the healing modifiers in the dialog. New healing modifier for Active Effects (e.g. Quick Healer, Rapid Healing) and the optional rule Slower Healing in the settings."
           ]
         }
       }

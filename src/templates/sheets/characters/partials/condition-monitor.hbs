@@ -9,6 +9,7 @@
   {{> status-track-card
       title="sr4.conditionMonitor.physical"
       type="physical"
+      rest=true
       max=(add system.conditionMonitor.physical.max system.derivedStats.overflow)
       overflowStart=system.conditionMonitor.physical.max
       current=system.conditionMonitor.physical.value}}
@@ -17,6 +18,7 @@
   {{> status-track-card
       title="sr4.conditionMonitor.stun"
       type="stun"
+      rest=true
       max=system.conditionMonitor.stun.max
       current=system.conditionMonitor.stun.value}}
   {{/unless}}

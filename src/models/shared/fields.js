@@ -145,6 +145,7 @@ export class SR4SheetStatsData extends fields.SchemaField {
  * @property {number} soakBonus
  * @property {number} physicalSoakBonus
  * @property {number} stunSoakBonus
+ * @property {number} healingModifier
  * @property {number} generalModifier
  * @property {number} attackModifier
  * @property {number} defenseModifier
@@ -187,6 +188,7 @@ export const modifiersField = () =>
     soakBonus: new fields.NumberField({ initial: 0, integer: true }),
     physicalSoakBonus: new fields.NumberField({ initial: 0, integer: true }),
     stunSoakBonus: new fields.NumberField({ initial: 0, integer: true }),
+    healingModifier: new fields.NumberField({ initial: 0, integer: true }),
     skillGroupBonuses: new fields.ObjectField({ initial: {} }),
     skillBonuses: new fields.ObjectField({ initial: {} }),
     spellCategoryBonuses: new fields.ObjectField({ initial: {} }),

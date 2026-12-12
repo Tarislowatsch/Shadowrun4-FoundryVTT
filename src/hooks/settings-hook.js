@@ -284,6 +284,15 @@ function registerRuleSettings() {
     default: false,
   });
 
+  game.settings.register(SR4.namespace, 'slowerHealing', {
+    name: 'sr4.settings.slowerHealing.name',
+    hint: 'sr4.settings.slowerHealing.hint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: false,
+  });
+
   game.settings.register(SR4.namespace, 'conjuringDrain', {
     name: 'sr4.settings.conjuringDrain.name',
     hint: 'sr4.settings.conjuringDrain.hint',

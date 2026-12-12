@@ -33,6 +33,9 @@
             "Import-Probleme wie übersprungene Items, unbekannte Munition oder ungültige Daten erscheinen jetzt als ein Chat-Bericht für die Spielleitung und den importierenden Nutzer statt als viele Einzelmeldungen.",
             "Re-Import: Items, Effekte sowie verknüpfte Geister, Sprites und Fahrzeuge aus einem früheren Import werden erkannt und aktualisiert; von Hand angelegte Items und Actors bleiben unberührt. Bevor verknüpfte Actors entfernt werden, die im neuen Export fehlen, fragt das System nach.",
             "Import: Rüstungsmods werden in ihre Rüstung eingebaut, Cyberware-Optionen erscheinen in ihrem Implantat; Mentorgeister, Stufen von Adeptenkräften und die Wahl bei Außergewöhnliches Attribut werden richtig gelesen, und der Re-Import behält das aktuelle Edge."
+          ],
+          "32": [
+            "Natürliche Heilung: Ein Rasten-Button neben dem geistigen und körperlichen Zustandsmonitor würfelt die Heilungsprobe für eine Stunde bzw. einen Tag Ruhe (SR4A S. 252), mit den Heilungsmodifikatoren im Dialog. Neuer Heilungsmodifikator für Active Effects (z. B. Schnelle Heilung, Rapid Healing) und die Optionalregel Langsamere Heilung in den Einstellungen."
           ]
         }
       }

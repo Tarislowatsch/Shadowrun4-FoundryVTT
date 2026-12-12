@@ -56,6 +56,10 @@ export const TEMPLATES = {
       'domains/rigging/dialogs/drone-roll-dialog.hbs'
     ),
   },
+  healing: {
+    restDialog: templatePath('domains/healing/dialogs/rest-dialog.hbs'),
+    restSummary: templatePath('domains/healing/chat/rest-summary.hbs'),
+  },
   summonedEntity: {
     summoningDialog: templatePath(
       'domains/summoned-entity/dialogs/summoning-dialog.hbs'

@@ -257,6 +257,10 @@
         "save": "Save",
         "title": "Rigger Skill Mapping"
       },
+      "slowerHealing": {
+        "hint": "Wound modifiers apply to natural healing tests, and resting off Physical damage rolls only Body instead of Body x 2 (SR4A p. 252).",
+        "name": "Healing: Slower Healing (optional rule)"
+      },
       "sourceBooksMenu": {
         "addRow": "Add Book",
         "codePlaceholder": "Book code, e.g. SR4",

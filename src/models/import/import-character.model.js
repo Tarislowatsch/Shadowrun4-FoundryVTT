@@ -77,6 +77,7 @@ export class ImportCharacter extends ImportActor {
         age: integerField(25, { min: 0 }),
       }),
       description: new fields.SchemaField({
+        realName: textField(),
         metatype: textField(),
         gender: textField(),
         height: textField(),

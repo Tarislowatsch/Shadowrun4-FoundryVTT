@@ -1,5 +1,14 @@
 <div class="status-track-card">
-  <h4>{{localize title}}</h4>
+  <h4>
+    {{localize title}}
+    {{#if rest}}
+    <button type="button" class="monitor-rest" data-action="restHeal" data-type="{{type}}"
+      data-tooltip="{{localize 'sr4.healing.rest'}}" aria-label="{{localize 'sr4.healing.rest'}}"
+      {{#unless current}}disabled{{/unless}}>
+      <i class="fas fa-bed"></i>
+    </button>
+    {{/if}}
+  </h4>
   <div class="monitor-track" data-type="{{type}}">
     {{#each (range 0 max)}}
     <span

@@ -37,6 +37,7 @@ export function mapDocumentsByName(docs) {
  * @property {number} [dice]
  * @property {(dialog: HTMLElement) => Promise<T>} onRoll
  * @property {(html: HTMLElement, updateLabel: () => void) => void} [onRender]
+ * @property {(html: HTMLElement) => number} [poolModifier] Dice added to `dice` from the dialog's own inputs, shown on the roll button.
  * @property {boolean} [autoRoll] Automatically trigger the roll with default options once the `flowOpposedRollTimeout` setting elapses.
  */
 
@@ -81,7 +82,7 @@ export async function createRollDialog(config) {
       const updateLabel = () => {
         const total = previewDialogPool(
           html,
-          config.dice,
+          config.dice + (config.poolModifier?.(html) ?? 0),
           getInt(html, 'maxEdge')
         );
         const okBtn = html.querySelector('button[data-action="ok"]');

@@ -205,6 +205,39 @@
       "title": "Verteidigungsprobe",
       "wideBurstMalus": "Streufeuer"
     },
+    "healing": {
+      "assistants": "Fachkundige Helfer (je +1, max. +3)",
+      "blocked": {
+        "noDamage": "{name} hat auf diesem Monitor keinen Schaden zu heilen.",
+        "overflow": "{name} ist im Überzähligen Schaden und braucht medizinische Hilfe, bevor Rasten körperlichen Schaden heilt.",
+        "stunFirst": "{name} muss erst den geistigen Schaden heilen, bevor Rasten körperlichen Schaden heilt."
+      },
+      "condition": {
+        "AVERAGE": "Durchschnittlich (drinnen)",
+        "BAD": "Mies (Kampf, Unwetter, Sumpf)",
+        "GOOD": "Gut (sterile Klinik)",
+        "POOR": "Schlecht (Straße oder Wildnis)",
+        "TERRIBLE": "Furchtbar (Feuer, schwerer Sturm)"
+      },
+      "conditions": "Umgebung",
+      "interval": {
+        "day": "1 Tag",
+        "hour": "1 Stunde"
+      },
+      "medkitRating": "Medkit-/Autodoc-Stufe (0 = keine Vorräte, −3)",
+      "patient": {
+        "awakened": "Magier, Adept oder Technomancer",
+        "implants": "Implantate (−1 je 2 Punkte Essenzverlust)"
+      },
+      "pool": "Heilungspool",
+      "rest": "Rasten",
+      "slowerHealing": "Langsamere Heilung: Wundmodifikatoren gelten",
+      "summary": {
+        "healed": "Geheilt: {boxes}",
+        "restTime": "Ruhezeit: {time}"
+      },
+      "title": "Natürliche Heilung"
+    },
     "modifiers": {
       "blockModifier": "Block-Modifikator",
       "combat": "Nahkampf",
