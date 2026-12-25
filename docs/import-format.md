@@ -277,7 +277,7 @@ Template of a metatype or metavariant. For a metavariant, merge the variant over
 | `powers`         | `string[]` | no       | `[]`          | Names of the powers every member has.                                                      |
 | `optionalPowers` | `string[]` | no       | `[]`          | Names of the powers a member may pick.                                                     |
 
-Each attribute is an object with `min`, `max` and `aug` (`integer`, at least `0`): the starting value, the natural maximum and the augmented maximum. A missing attribute or limit gets the default of the metatype item: `1`/`6`/`9`, for `INITIATIVE` `2`/`12`/`18`, for `EDGE` `2`/`7`/`7`, for `MAGIC` and `RESONANCE` `1`/`6`/`6` and for `ESSENCE` `0`/`6`/`6`. Names in the lists must not be empty.
+Each attribute is an object with `min`, `max` and `aug` (`integer`, at least `0`): the starting value, the natural maximum and the augmented maximum. A missing attribute or limit gets the default of the metatype item: `1`/`6`/`9`, for `INITIATIVE` `2`/`12`/`18`, for `EDGE` `2`/`7`/`7`, for `MAGIC` and `RESONANCE` `1`/`6`/`6` and for `ESSENCE` `0`/`6`/`6`. Names in the lists must not be empty. Put the details of a power in parentheses after its name, e.g. `Immunity (Normal Weapons)` or `Hardened Armor (6)`: when the system builds a critter, spirit or sprite from the template, `Immunity (Normal Weapons)`, `Materialization` and `Hardened Armor (<rating>)` get their Active Effect.
 
 ```js
 toItemData({
@@ -352,7 +352,7 @@ toItemData({
 | ------------------ | --------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `attributes`       | `object`        | no       |         | Attribute values keyed by `attributes`, e.g. `BODY`. See below.                                                                            |
 | `metadata`         | `object`        | no       |         | `nuyen`, `karma`, `totalKarma`, `streetCred`, `notoriety`, `publicAwareness` (`integer`, default `0`) and `age` (`integer`, default `25`). |
-| `description`      | `object`        | no       |         | `realName`, `metatype`, `gender`, `height`, `weight`, `eyes`, `hair`, `skin`, `bio` and `notes` as text, default `''`.                                |
+| `description`      | `object`        | no       |         | `realName`, `metatype`, `gender`, `height`, `weight`, `eyes`, `hair`, `skin`, `bio` and `notes` as text, default `''`.                     |
 | `magic`            | `object`        | no       |         | See below.                                                                                                                                 |
 | `technomancer`     | `boolean`       | no       | `false` | The character is a technomancer.                                                                                                           |
 | `essenceModifiers` | `object`        | no       |         | `biocompatibility` (`biocompatibilityTypes` or `''`) and `sensitiveSystem` (`boolean`), as for [`implant`](#implant).                      |

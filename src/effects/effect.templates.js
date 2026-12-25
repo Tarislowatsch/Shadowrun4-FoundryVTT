@@ -89,6 +89,30 @@ export const EFFECT_TEMPLATES = Object.freeze({
       },
     ],
   },
+  /** Hardened Armor (critter power): set the rating as value */
+  hardenedArmor: {
+    name: 'sr4.effect.templates.hardenedArmor',
+    img: 'icons/svg/shield.svg',
+    changes: [
+      {
+        key: 'system.modifiers.hardenedArmor',
+        type: 'add',
+        value: '0',
+      },
+    ],
+  },
+  /** Immunity to Normal Weapons (critter power): hardened armor of twice the Magic */
+  immunityNormalWeapons: {
+    name: 'sr4.effect.templates.immunityNormalWeapons',
+    img: 'icons/svg/shield.svg',
+    changes: [
+      {
+        key: 'system.modifiers.immunityNormalWeapons',
+        type: 'override',
+        value: '1',
+      },
+    ],
+  },
   /** Astral perception: suppresses physical visibility modifiers */
   [ASTRAL_PERCEPTION_TEMPLATE]: {
     name: 'sr4.effect.templates.astralPerception',

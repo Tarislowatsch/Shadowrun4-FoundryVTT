@@ -91,7 +91,9 @@
     },
     "bonus": {
       "generalModifier": "Allgemeiner Modifikator",
+      "hardenedArmor": "Gehärtete Panzerung",
       "healingModifier": "Heilungsmodifikator",
+      "immunityNormalWeapons": "Immunität gegen normale Waffen (1 = an)",
       "overflowBonus": "Overflow Bonus",
       "physicalSoakBonus": "Schadenswiderstands Bonus (Körperlich)",
       "soakBonus": "Schadenswiderstands Bonus",
@@ -167,6 +169,8 @@
         "blindFlareComp": "Geblendet (Blitzkompensation)",
         "disoriented": "Desorientiert (Elektrizität)",
         "dumpshocked": "Dumpshock",
+        "hardenedArmor": "Gehärtete Panzerung (Stufe eintragen)",
+        "immunityNormalWeapons": "Immunität gegen normale Waffen",
         "knockedDown": "Am Boden",
         "label": "Vorlagen",
         "sustain": "Aufrechterhalten"

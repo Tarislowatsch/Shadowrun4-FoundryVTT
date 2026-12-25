@@ -32,6 +32,8 @@ import {
   computeElementArmorRules,
   getElementResistance,
   buildElementOnApply,
+  hardenedArmorRating,
+  isDeflectedByHardenedArmor,
   resolveIndirectSpellDamageType,
 } from '@models/index';
 import { isPhysicalDamageType } from '@models/items/weapons.model.js';
@@ -173,7 +175,8 @@ export async function openIndirectSpellDefenseDialog(
   const element = spell.system?.element || undefined;
   /** @type {any} */
   const sys = defender.system;
-  const rawArmor = sys.armor?.impact ?? 0;
+  const hardenedArmor = hardenedArmorRating(defender, { magical: true });
+  const rawArmor = (sys.armor?.impact ?? 0) + hardenedArmor;
   const elementRules = computeElementArmorRules(element, rawArmor);
 
   if (!game.settings.get(SR4.namespace, 'combatDefenseWorkflow')) {
@@ -303,14 +306,23 @@ export async function openIndirectSpellDefenseDialog(
     return;
   }
 
+  const effectiveArmor = elementRules.noArmor ? 0 : elementRules.effectiveArmor;
+
+  const baseDamage = indirectSpellDamage(force, netHits, elementRules.dvBonus);
+  if (isDeflectedByHardenedArmor(hardenedArmor, baseDamage, effectiveArmor)) {
+    await ApplyDamageFlow.sendCombatSummary(
+      attacker.name,
+      defender.name,
+      'deflected',
+      { damage: baseDamage, armor: effectiveArmor }
+    );
+    return;
+  }
+
   const spellEffects = getSpellEffectData(spell);
   if (spellEffects.length > 0) {
     await sendEffectDecisionMessage(defender, spellEffects, spell.name);
   }
-
-  const effectiveArmor = elementRules.noArmor ? 0 : elementRules.effectiveArmor;
-
-  const baseDamage = indirectSpellDamage(force, netHits, elementRules.dvBonus);
 
   let isPhysical = isPhysicalDamageType(resolveIndirectSpellDamageType(spell));
   if (isPhysical && baseDamage <= effectiveArmor) isPhysical = false;
@@ -345,6 +357,7 @@ export async function openIndirectSpellDefenseDialog(
     openDialog: () =>
       openSoakDialog(defender, baseDamage, isPhysical, effectiveArmor, {
         rawArmor,
+        hardenedArmor,
         apHalf: elementRules.apHalf,
         elementResistance,
       }),

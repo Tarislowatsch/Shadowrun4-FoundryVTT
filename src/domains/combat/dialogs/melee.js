@@ -49,12 +49,13 @@ export async function openMeleeAttackDialog(actor, skillName, weapon) {
         target,
         titleSuffix: ` → ${target?.name ?? ''}`,
         edgePayment,
-        emit: (finalSuccesses) =>
+        emit: (finalSuccesses, modifiers) =>
           emitDefenseTriggerForTarget(
             actor,
             weapon,
             finalSuccesses,
-            targetUuid
+            targetUuid,
+            modifiers
           ),
       });
     }
@@ -65,7 +66,8 @@ export async function openMeleeAttackDialog(actor, skillName, weapon) {
   await rollMeleeForTarget(actor, skillName, dice, weapon, {
     target,
     titleSuffix: ` ${skill.system.specialization ?? ''}`,
-    emit: (finalSuccesses) => emitDefenseTrigger(actor, weapon, finalSuccesses),
+    emit: (finalSuccesses, modifiers) =>
+      emitDefenseTrigger(actor, weapon, finalSuccesses, modifiers),
   });
 }
 
@@ -74,7 +76,7 @@ export async function openMeleeAttackDialog(actor, skillName, weapon) {
  * @param {string} skillName
  * @param {number} dice
  * @param {SR4Weapon} weapon
- * @param {{ target?: import('@documents/index').SR4Actor, titleSuffix: string, edgePayment?: import('@utils/dialog').EdgePayment | null, emit: (finalSuccesses: number) => void | Promise<void> }} options
+ * @param {{ target?: import('@documents/index').SR4Actor, titleSuffix: string, edgePayment?: import('@utils/dialog').EdgePayment | null, emit: (finalSuccesses: number, modifiers: import('../flow/defense-flow.js').CombatModifiers) => void | Promise<void> }} options
  * @returns {Promise<void>}
  */
 async function rollMeleeForTarget(
@@ -111,5 +113,9 @@ async function rollMeleeForTarget(
       }),
   });
 
-  await resolveFinalSuccessesAndEmit(actor, result, emit);
+  await resolveFinalSuccessesAndEmit(actor, result, (finalSuccesses) =>
+    emit(finalSuccesses, {
+      magical: /** @type {any} */ (result).magicalAttack,
+    })
+  );
 }

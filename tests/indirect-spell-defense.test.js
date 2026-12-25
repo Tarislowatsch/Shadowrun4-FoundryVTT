@@ -8,6 +8,8 @@ const buildSkillOptionsMock = vi.fn().mockReturnValue([]);
 const defaultSoakPoolMock = vi.fn();
 const openSoakDialogMock = vi.fn();
 const requestReactiveDecisionMock = vi.fn();
+const getSpellEffectDataMock = vi.fn().mockReturnValue([]);
+const sendEffectDecisionMessageMock = vi.fn();
 
 vi.mock('@utils/templates', () => ({
   TEMPLATES: { magic: { indirectSpellDefense: 'indirect.hbs' } },
@@ -54,8 +56,9 @@ vi.mock('@domains/magic/dialogs/resist-actions.js', () => ({
 }));
 
 vi.mock('@domains/magic/flow/apply-effects-flow.js', () => ({
-  getSpellEffectData: vi.fn().mockReturnValue([]),
-  sendEffectDecisionMessage: vi.fn(),
+  getSpellEffectData: (...args) => getSpellEffectDataMock(...args),
+  sendEffectDecisionMessage: (...args) =>
+    sendEffectDecisionMessageMock(...args),
 }));
 
 const { openIndirectSpellDefenseDialog } = await import(
@@ -257,8 +260,86 @@ describe('openIndirectSpellDefenseDialog — elemental soak', () => {
     expect(defaultSoakPoolMock).toHaveBeenCalledWith(defender, 3, false, 2);
     expect(openSoakDialogMock).toHaveBeenCalledWith(defender, 7, false, 3, {
       rawArmor: 6,
+      hardenedArmor: 0,
       apHalf: true,
       elementResistance: 2,
     });
+  });
+});
+
+describe('openIndirectSpellDefenseDialog — hardened armor', () => {
+  const plainSpell = {
+    name: 'Clout',
+    system: { element: '', damageType: 'PHYSICAL' },
+  };
+
+  function makeCritter(impact, modifiers) {
+    const critter = makeDefender(impact);
+    critter.system.modifiers = modifiers;
+    critter.getAttribute = (key) => (key === 'MAGIC' ? 5 : 3);
+    return critter;
+  }
+
+  beforeEach(() => {
+    globalThis.game.settings = {
+      get: (_scope, key) =>
+        key === 'combatDefenseWorkflow' || key === 'combatSoakWorkflow',
+    };
+    dialogWaitMock.mockResolvedValue(dodgeMiss);
+    resolveEdgeForRollMock.mockResolvedValue(0);
+  });
+
+  it('deflects a spell whose damage does not exceed the armor', async () => {
+    const defender = makeCritter(0, { hardenedArmor: 14 });
+    getSpellEffectDataMock.mockReturnValueOnce([{ name: 'Burning' }]);
+
+    await openIndirectSpellDefenseDialog(defender, attacker, plainSpell, 3, 4);
+
+    expect(sendCombatSummaryMock).toHaveBeenCalledWith(
+      'Caster',
+      'Defender',
+      'deflected',
+      { damage: 7, armor: 7 }
+    );
+    expect(openSoakDialogMock).not.toHaveBeenCalled();
+    expect(sendDecisionMessageMock).not.toHaveBeenCalled();
+    expect(sendEffectDecisionMessageMock).not.toHaveBeenCalled();
+  });
+
+  it('adds hardened armor to the soak armor', async () => {
+    const defender = makeCritter(6, { hardenedArmor: 4 });
+
+    await openIndirectSpellDefenseDialog(defender, attacker, plainSpell, 3, 4);
+
+    expect(openSoakDialogMock).toHaveBeenCalledWith(
+      defender,
+      7,
+      true,
+      5,
+      expect.objectContaining({ rawArmor: 10, hardenedArmor: 4 })
+    );
+  });
+
+  it('counts only hardened armor for a defender without worn armor', async () => {
+    const defender = makeCritter(0, { hardenedArmor: 4 });
+    delete defender.system.armor;
+
+    await openIndirectSpellDefenseDialog(defender, attacker, plainSpell, 3, 4);
+
+    expect(openSoakDialogMock).toHaveBeenCalledWith(
+      defender,
+      7,
+      true,
+      2,
+      expect.objectContaining({ rawArmor: 4, hardenedArmor: 4 })
+    );
+  });
+
+  it('ignores immunity to normal weapons against spells', async () => {
+    const defender = makeCritter(12, { immunityNormalWeapons: 1 });
+
+    await openIndirectSpellDefenseDialog(defender, attacker, plainSpell, 3, 4);
+
+    expect(defaultSoakPoolMock).toHaveBeenCalledWith(defender, 6, true, 0);
   });
 });

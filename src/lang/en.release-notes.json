@@ -35,7 +35,8 @@
             "Import: armor mods are installed on their armor and cyberware options sit inside their implant; mentor spirits, adept power levels and the Exceptional Attribute choice are read correctly, and re-import keeps the current Edge."
           ],
           "32": [
-            "Natural healing: a rest button next to the Stun and Physical condition monitors rolls the healing test for one hour or one day of rest (SR4A p. 252), with the healing modifiers in the dialog. New healing modifier for Active Effects (e.g. Quick Healer, Rapid Healing) and the optional rule Slower Healing in the settings."
+            "Natural healing: a rest button next to the Stun and Physical condition monitors rolls the healing test for one hour or one day of rest (SR4A p. 252), with the healing modifiers in the dialog. New healing modifier for Active Effects (e.g. Quick Healer, Rapid Healing) and the optional rule Slower Healing in the settings.",
+            "Hardened Armor and Immunity to Normal Weapons (critter powers) as Active Effect targets: damage that does not exceed the armor after AP bounces off without a resistance test, otherwise it adds to the armor. Applies to weapons and indirect combat spells; the immunity (twice the Magic) does not work against magical attacks, which are marked on the weapon or in the attack dialog. Both are available as effect templates; spirits and critters built from a template get them automatically for Materialization, Immunity (Normal Weapons) and Hardened Armor with rating. Import: critter and metatype powers now carry their Chummer details in the name, e.g. Immunity (Normal Weapons), so many power names change on re-import. Please re-import the critter templates."
           ]
         }
       }

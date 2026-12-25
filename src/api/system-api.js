@@ -6,7 +6,7 @@ import { buildWriteNamespaces } from './write-namespaces.js';
 import { buildPoolNamespaces } from './pool-namespaces.js';
 import { mergeNamespaces } from './merge-namespaces.js';
 
-export const API_VERSION = '1.1.0';
+export const API_VERSION = '1.2.0';
 
 /** @typedef {ReturnType<typeof buildImportNamespaces>} ImportNamespaces */
 /** @typedef {ReturnType<typeof buildActionNamespaces>} ActionNamespaces */

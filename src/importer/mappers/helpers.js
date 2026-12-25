@@ -526,5 +526,19 @@ export function mergeVariantOverBase(
  * @returns {string[]}
  */
 export function parsePowerList(record, field, tag = 'power') {
-  return textList(record[field], tag);
+  const toName = tag === 'power' ? powerName : textOf;
+  return asList(record[field], tag).map(toName).filter(Boolean);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function powerName(value) {
+  const name = textOf(value);
+  const entry = /** @type {Record<string, unknown>} */ (value ?? {});
+  const details = [entry.select, entry.rating]
+    .map((detail) => String(detail ?? '').trim())
+    .filter(Boolean);
+  return name && details.length ? `${name} (${details.join(', ')})` : name;
 }

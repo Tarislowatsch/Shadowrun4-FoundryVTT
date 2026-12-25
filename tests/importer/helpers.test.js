@@ -407,8 +407,23 @@ describe('parsePowerList', () => {
     [{ powers: { power: 'Test Power' } }, ['Test Power']],
     [
       { powers: { power: { '#text': 'Test Gaze', select: 'x' } } },
+      ['Test Gaze (x)'],
+    ],
+    [
+      { powers: { power: { '#text': 'Test Shell', rating: '6' } } },
+      ['Test Shell (6)'],
+    ],
+    [
+      {
+        powers: { power: { '#text': 'Test Shell', select: 'x', rating: '6' } },
+      },
+      ['Test Shell (x, 6)'],
+    ],
+    [
+      { powers: { power: { '#text': 'Test Gaze', select: ' ' } } },
       ['Test Gaze'],
     ],
+    [{ powers: { power: { '#text': ' ', select: 'x', rating: '6' } } }, []],
     [
       { powers: { power: ['Test Power', 'Test Gaze'] } },
       ['Test Power', 'Test Gaze'],

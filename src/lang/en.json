@@ -91,7 +91,9 @@
     },
     "bonus": {
       "generalModifier": "General Modifier",
+      "hardenedArmor": "Hardened Armor",
       "healingModifier": "Healing Modifier",
+      "immunityNormalWeapons": "Immunity to Normal Weapons (1 = on)",
       "overflowBonus": "Overflow Bonus",
       "physicalSoakBonus": "Soak Bonus (Physical)",
       "soakBonus": "Soak Bonus",
@@ -167,6 +169,8 @@
         "blindFlareComp": "Blinded (Flare Compensation)",
         "disoriented": "Disoriented (Electricity)",
         "dumpshocked": "Dumpshocked",
+        "hardenedArmor": "Hardened Armor (enter rating)",
+        "immunityNormalWeapons": "Immunity to Normal Weapons",
         "knockedDown": "Knocked Down",
         "label": "Templates",
         "sustain": "Sustaining"

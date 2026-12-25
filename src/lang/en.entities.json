@@ -7,6 +7,7 @@
       "complexForms": "Complex Forms",
       "createActor": "Create Actor",
       "formula": "Formula",
+      "hardenedArmorWithoutRating": "{critter}: the power \"{power}\" has no rating, so it gets no hardened armor. Add the effect template \"Hardened Armor\" to the power and enter the rating.",
       "optionalComplexForms": "Optional Complex Forms",
       "skillName": "Name",
       "skillRating": "Rating",

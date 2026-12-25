@@ -169,12 +169,24 @@ function resolveSmartlink(weapon) {
 
 /**
  * @param {HTMLElement} dialog
+ * @param {SR4Weapon} [weapon]
+ * @returns {boolean}
+ */
+function resolveMagicalAttack(dialog, weapon) {
+  const input = /** @type {HTMLInputElement | null} */ (
+    dialog.querySelector('#magicalAttack')
+  );
+  return input ? input.checked : !!weapon?.system.magical;
+}
+
+/**
+ * @param {HTMLElement} dialog
  * @param {import('@documents/index').SR4Actor} actor
  * @param {string} rollLabel
  * @param {number} numDice
  * @param {import('@models/index').SR4Weapon} [weapon]
  * @param {{ edgeAvailableOverride?: boolean, edgePayment?: EdgePayment | null, details?: string }} [options]
- * @returns {Promise<{successes: number, isGlitch: boolean, rolledDice: number, edgeUsed: boolean, messageId: string | null}>}
+ * @returns {Promise<{successes: number, isGlitch: boolean, rolledDice: number, edgeUsed: boolean, messageId: string | null, magicalAttack: boolean}>}
  */
 export async function dialogActions(
   dialog,
@@ -185,6 +197,7 @@ export async function dialogActions(
   { edgeAvailableOverride, edgePayment = null, details } = {}
 ) {
   const smartlink = resolveSmartlink(weapon);
+  const magicalAttack = resolveMagicalAttack(dialog, weapon);
   const rollParameters = getRollParameters(actor, dialog, smartlink);
   const recoilMalus = getInt(dialog, 'recoilMalus');
   const finalRoll = computeFinalPool(numDice, rollParameters, recoilMalus);
@@ -213,6 +226,7 @@ export async function dialogActions(
     rolledDice: finalRoll,
     edgeUsed: explode,
     messageId,
+    magicalAttack,
   };
 }
 
@@ -223,6 +237,8 @@ export async function dialogActions(
  * @property {number} maxEdge
  * @property {boolean} smartlinkAvailable
  * @property {boolean} smartlinkChecked
+ * @property {boolean} magicalAttackAvailable
+ * @property {boolean} magicalAttackChecked
  * @property {number} numDice
  * @property {number} malus
  * @property {import('./visibility.js').VisibilityContext | null} visibility
@@ -263,6 +279,8 @@ export function createDialogParameters(
     maxEdge: actor.getAttribute('EDGE'),
     smartlinkAvailable: weapon ? isRangedWeapon(weapon) : false,
     smartlinkChecked: hasSmartlink,
+    magicalAttackAvailable: !!weapon,
+    magicalAttackChecked: !!weapon?.system.magical,
     numDice,
     malus,
     visibility:

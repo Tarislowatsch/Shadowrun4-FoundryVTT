@@ -4,6 +4,10 @@ import {
 } from '@domains/magic/force-formula.js';
 import { normalizeSkillKey } from '@models/actions/skill-lookup.js';
 import { SR4_ATTRIBUTE_KEYS } from '@models/attribute.enum.js';
+import {
+  critterPowerEffects,
+  hardenedArmorRatingOf,
+} from './critter-power-effects.js';
 
 export const CRITTER_ATTRIBUTE_KEYS = Object.freeze(
   SR4_ATTRIBUTE_KEYS.filter((k) => k !== 'initiative' && k !== 'essence')
@@ -51,14 +55,27 @@ export function buildDefaultSheetStats(force, entityType = 'spirit') {
 
 /**
  * @param {string[]} powerNames
- * @returns {Array<{ name: string, type: string, system: object }>}
+ * @param {string} critterName
+ * @returns {Array<{ name: string, type: string, system: object, effects?: object[] }>}
  */
-function buildCritterPowerItems(powerNames) {
-  return powerNames.map((name) => ({
-    name,
-    type: 'CritterPower',
-    system: { description: '' },
-  }));
+function buildCritterPowerItems(powerNames, critterName) {
+  return powerNames.map((name) => {
+    const effects = critterPowerEffects(name);
+    if (hardenedArmorRatingOf(name) === 0) {
+      ui.notifications.warn(
+        game.i18n.format('sr4.critter.hardenedArmorWithoutRating', {
+          critter: critterName,
+          power: name,
+        })
+      );
+    }
+    return {
+      name,
+      type: 'CritterPower',
+      system: { description: '' },
+      ...(effects.length ? { effects } : {}),
+    };
+  });
 }
 
 /**
@@ -182,7 +199,10 @@ export async function buildCritterActorData(
 ) {
   const f = force ?? 0;
   const stats = resolveSheetStats(templateSystem.attributes, f);
-  const powers = buildCritterPowerItems(templateSystem.powers ?? []);
+  const powers = buildCritterPowerItems(
+    templateSystem.powers ?? [],
+    templateName
+  );
   const skills = await buildCritterSkillItems(templateSystem.skills ?? [], f);
 
   if (templateSystem.actorType === 'spirit') {

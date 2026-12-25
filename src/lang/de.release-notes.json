@@ -35,7 +35,8 @@
             "Import: Rüstungsmods werden in ihre Rüstung eingebaut, Cyberware-Optionen erscheinen in ihrem Implantat; Mentorgeister, Stufen von Adeptenkräften und die Wahl bei Außergewöhnliches Attribut werden richtig gelesen, und der Re-Import behält das aktuelle Edge."
           ],
           "32": [
-            "Natürliche Heilung: Ein Rasten-Button neben dem geistigen und körperlichen Zustandsmonitor würfelt die Heilungsprobe für eine Stunde bzw. einen Tag Ruhe (SR4A S. 252), mit den Heilungsmodifikatoren im Dialog. Neuer Heilungsmodifikator für Active Effects (z. B. Schnelle Heilung, Rapid Healing) und die Optionalregel Langsamere Heilung in den Einstellungen."
+            "Natürliche Heilung: Ein Rasten-Button neben dem geistigen und körperlichen Zustandsmonitor würfelt die Heilungsprobe für eine Stunde bzw. einen Tag Ruhe (SR4A S. 252), mit den Heilungsmodifikatoren im Dialog. Neuer Heilungsmodifikator für Active Effects (z. B. Schnelle Heilung, Rapid Healing) und die Optionalregel Langsamere Heilung in den Einstellungen.",
+            "Gehärtete Panzerung und Immunität gegen normale Waffen (Critterkräfte) als Active-Effect-Ziele: Schaden, der die Panzerung nach DK nicht übersteigt, prallt ohne Widerstandsprobe ab, sonst zählt sie zur Panzerung. Gilt für Waffen und indirekte Kampfzauber; die Immunität (2× Magie) wirkt nicht gegen magische Angriffe, die an der Waffe oder im Angriffsdialog markiert werden. Beide gibt es als Effekt-Vorlagen; Spirits und Critter aus einer Vorlage bekommen sie bei Materialisierung, Immunität (normale Waffen) und Gehärteter Panzerung mit Stufe automatisch. Import: Critter- und Metatyp-Kräfte tragen ihre Chummer-Details jetzt im Namen, z. B. Immunity (Normal Weapons); viele Kraftnamen ändern sich daher beim Re-Import. Bitte die Critter-Vorlagen neu importieren."
           ]
         }
       }

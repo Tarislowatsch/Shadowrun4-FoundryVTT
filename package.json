@@ -1,6 +1,6 @@
 {
   "type": "module",
-  "version": "1.31.4",
+  "version": "1.32.0",
   "dependencies": {
     "dotenv": "^16.4.7"
   },

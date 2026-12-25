@@ -26,6 +26,7 @@ const fields = foundry.data.fields;
  * @property {number} ap
  * @property {string} attackSkill
  * @property {'ballistic' | 'impact'} armorType
+ * @property {boolean} [magical]
  */
 
 /**

@@ -41,17 +41,24 @@ function toPool(parts) {
 
 /**
  * @param {any} actor
- * @param {{ armor?: 'ballistic' | 'impact' | null, damageType?: 'physical' | 'stun' }} [options]
+ * @param {{ armor?: 'ballistic' | 'impact' | null, damageType?: 'physical' | 'stun', magical?: boolean }} [options]
  * @returns {ApiPool}
  */
-function soak(actor, { armor = null, damageType = 'physical' } = {}) {
+function soak(
+  actor,
+  { armor = null, damageType = 'physical', magical = false } = {}
+) {
   if (!ARMOR_TYPES.includes(armor)) {
     throw new TypeError(`Unknown armor type: ${armor}`);
   }
   if (!DAMAGE_TYPES.includes(damageType)) {
     throw new TypeError(`Unknown damage type: ${damageType}`);
   }
-  return toPool(soakPoolParts(actor, armor, damageType === 'physical'));
+  return toPool(
+    soakPoolParts(actor, armor, damageType === 'physical', {
+      magical: magical === true,
+    })
+  );
 }
 
 /**

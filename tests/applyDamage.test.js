@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { ApplyDamageFlow } from '../src/domains/combat/flow/apply-damage-flow.js';
 
 // setup.js installs a foundry.Game stub and a matching `game` instance so
@@ -189,5 +189,48 @@ describe('ApplyDamageFlow.applyDamage – return value', () => {
     // 0 physical damage: afterPhys=0, 0 < max=10 → no overflow/dead; still emits damage msg
     expect(Array.isArray(messages)).toBe(true);
     expect(messages.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('ApplyDamageFlow.sendCombatSummary – deflected', () => {
+  it('reports the damage that bounced off the armor', async () => {
+    const create = vi.fn();
+    globalThis.ChatMessage = { create };
+
+    await ApplyDamageFlow.sendCombatSummary('Attacker', 'Spirit', 'deflected', {
+      damage: 6,
+      armor: 8,
+    });
+
+    expect(create).toHaveBeenCalledWith({
+      content:
+        'sr4.damage.chatDeflected:' +
+        JSON.stringify({
+          attacker: 'Attacker',
+          defender: 'Spirit',
+          damage: 6,
+          armor: 8,
+        }),
+    });
+  });
+});
+
+describe('ApplyDamageFlow.sendCombatSummary – other modes', () => {
+  it('still reports a spell without effect', async () => {
+    const create = vi.fn();
+    globalThis.ChatMessage = { create };
+
+    await ApplyDamageFlow.sendCombatSummary(
+      'Caster',
+      'Spirit',
+      'spellNoEffect',
+      {
+        spell: 'Test Spell',
+      }
+    );
+
+    expect(create.mock.calls[0][0].content).toMatch(
+      /^sr4\.damage\.chatSpellNoEffect:/
+    );
   });
 });

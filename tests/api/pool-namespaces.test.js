@@ -97,6 +97,39 @@ describe('rolls.pools.soak', () => {
     });
   });
 
+  it('adds hardened armor and immunity armor next to the worn armor', () => {
+    const actor = character({ hardenedArmor: 3, immunityNormalWeapons: 1 });
+    actor.getAttribute = (key) => ({ BODY: 4, MAGIC: 2 })[key] ?? 0;
+    expect(pools.soak(actor, { armor: 'impact' })).toEqual({
+      total: 15,
+      parts: [
+        { key: 'BODY', label: 'sr4.stats.BODY', value: 4 },
+        { key: 'armorImpact', label: 'sr4.armor.impactarmor', value: 4 },
+        { key: 'hardenedArmor', label: 'sr4.bonus.hardenedArmor', value: 3 },
+        {
+          key: 'immunityNormalWeapons',
+          label: 'sr4.bonus.immunityNormalWeapons',
+          value: 4,
+        },
+      ],
+    });
+  });
+
+  it('leaves immunity armor out against magical attacks', () => {
+    const actor = character({ immunityNormalWeapons: 1 });
+    actor.getAttribute = (key) => ({ BODY: 4, MAGIC: 2 })[key] ?? 0;
+    expect(
+      pools
+        .soak(actor, { armor: 'impact', magical: true })
+        .parts.map((part) => part.key)
+    ).toEqual(['BODY', 'armorImpact']);
+  });
+
+  it('leaves hardened armor out without armor', () => {
+    const actor = character({ hardenedArmor: 3 });
+    expect(pools.soak(actor).parts.map((part) => part.key)).toEqual(['BODY']);
+  });
+
   it('adds the stun soak bonus for stun damage', () => {
     const actor = character({ physicalSoakBonus: 2, stunSoakBonus: -1 });
     expect(pools.soak(actor, { damageType: 'stun' }).parts).toEqual([

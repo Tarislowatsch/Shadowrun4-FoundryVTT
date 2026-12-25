@@ -126,8 +126,11 @@ async function rollRangedAttack(
   });
   await resolveAttackAndEmitDefense(actor, weapon, result, {
     targetUuid,
-    modifiers:
-      (typeof modifiers === 'function' ? modifiers(result) : modifiers) ?? {},
+    modifiers: {
+      ...((typeof modifiers === 'function' ? modifiers(result) : modifiers) ??
+        {}),
+      magical: /** @type {any} */ (result)?.magicalAttack,
+    },
   });
 }
 

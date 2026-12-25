@@ -336,3 +336,134 @@ describe('DefenseFlow.start — knockdown attack context', () => {
     expect(options.attack).toEqual({ gelRounds: true });
   });
 });
+
+describe('DefenseFlow.start — hardened armor', () => {
+  function makeCritter({ hardenedArmor = 0, immunity = 0, magic = 5 } = {}) {
+    const critter = makeDefender();
+    critter.system.modifiers = {
+      hardenedArmor,
+      immunityNormalWeapons: immunity,
+    };
+    critter.getAttribute = (key) => (key === 'MAGIC' ? magic : 0);
+    return critter;
+  }
+
+  it('adds hardened armor to the worn armor before AP', async () => {
+    const defender = makeCritter({ hardenedArmor: 2 });
+    const weapon = makeWeapon({ damageType: 'PHYSICAL' });
+
+    await DefenseFlow.start(defender, 'Actor.attacker1', 3, weapon);
+
+    const [, baseDamage, , effectiveArmor, breakdown] =
+      openSoakDialogMock.mock.calls[0];
+    expect(baseDamage).toBe(8);
+    expect(effectiveArmor).toBe(5);
+    expect(breakdown).toEqual(
+      expect.objectContaining({ rawArmor: 7, ap: -2, hardenedArmor: 2 })
+    );
+  });
+
+  it('deflects damage that does not exceed the armor without a soak roll', async () => {
+    const defender = makeCritter({ hardenedArmor: 5 });
+    const weapon = makeWeapon({ damageType: 'PHYSICAL' });
+
+    await DefenseFlow.start(defender, 'Actor.attacker1', 3, weapon);
+
+    expect(sendCombatSummaryMock).toHaveBeenCalledWith(
+      'Attacker',
+      'Defender',
+      'deflected',
+      { damage: 8, armor: 8 }
+    );
+    expect(openSoakDialogMock).not.toHaveBeenCalled();
+    expect(sendDecisionMessageMock).not.toHaveBeenCalled();
+  });
+
+  it('deflects without the soak workflow too', async () => {
+    globalThis.game.settings.get = (_scope, key) =>
+      key === 'combatDefenseWorkflow';
+    const defender = makeCritter({ hardenedArmor: 5 });
+
+    await DefenseFlow.start(
+      defender,
+      'Actor.attacker1',
+      3,
+      makeWeapon({ damageType: 'PHYSICAL' })
+    );
+
+    expect(sendDecisionMessageMock).not.toHaveBeenCalled();
+  });
+
+  it('deflects normal weapons with immunity', async () => {
+    const defender = makeCritter({ immunity: 1, magic: 3 });
+
+    await DefenseFlow.start(
+      defender,
+      'Actor.attacker1',
+      3,
+      makeWeapon({ damageType: 'PHYSICAL' })
+    );
+
+    expect(sendCombatSummaryMock).toHaveBeenCalledWith(
+      'Attacker',
+      'Defender',
+      'deflected',
+      { damage: 8, armor: 9 }
+    );
+  });
+
+  it('ignores immunity against magical weapons', async () => {
+    const defender = makeCritter({ immunity: 1, magic: 3 });
+    const weapon = makeWeapon({ damageType: 'PHYSICAL' });
+    weapon.system.magical = true;
+
+    await DefenseFlow.start(defender, 'Actor.attacker1', 3, weapon);
+
+    expect(openSoakDialogMock).toHaveBeenCalledTimes(1);
+    expect(openSoakDialogMock.mock.calls[0][3]).toBe(3);
+  });
+
+  it('marks the snapshot magical from the attack modifiers', async () => {
+    getValidTargetActorsMock.mockReturnValue([{ uuid: 'Actor.defender1' }]);
+    const weapon = {
+      type: 'Melee Weapon',
+      system: { damage: 6, ap: 0, damageType: 'PHYSICAL', magical: false },
+      toObject: () => ({ type: 'Melee Weapon', system: { magical: false } }),
+    };
+
+    await emitDefenseTrigger({ uuid: 'Actor.attacker1' }, weapon, 3, {
+      magical: true,
+    });
+
+    const { payload } = emitSystemSocketMock.mock.calls[0][0];
+    expect(payload.weapon.system.magical).toBe(true);
+  });
+
+  it('treats a weapon without the field as mundane', async () => {
+    getValidTargetActorsMock.mockReturnValue([{ uuid: 'Actor.defender1' }]);
+    const weapon = {
+      type: 'Melee Weapon',
+      system: { damage: 6, ap: 0, damageType: 'PHYSICAL' },
+      toObject: () => ({ type: 'Melee Weapon', system: {} }),
+    };
+
+    await emitDefenseTrigger({ uuid: 'Actor.attacker1' }, weapon, 3);
+
+    const { payload } = emitSystemSocketMock.mock.calls[0][0];
+    expect(payload.weapon.system.magical).toBe(false);
+  });
+
+  it('keeps the weapon setting when the attack does not decide', async () => {
+    getValidTargetActorsMock.mockReturnValue([{ uuid: 'Actor.defender1' }]);
+    const weapon = {
+      type: 'Melee Weapon',
+      system: { damage: 6, ap: 0, damageType: 'PHYSICAL', magical: true },
+      toObject: () => ({ type: 'Melee Weapon', system: { magical: true } }),
+    };
+
+    await emitDefenseTrigger({ uuid: 'Actor.attacker1' }, weapon, 3);
+
+    const { payload } = emitSystemSocketMock.mock.calls[0][0];
+    expect(payload.weapon.system.magical).toBe(true);
+  });
+});

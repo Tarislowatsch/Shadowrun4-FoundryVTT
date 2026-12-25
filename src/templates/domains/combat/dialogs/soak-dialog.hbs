@@ -12,6 +12,7 @@
       {{else}}
         {{localize "sr4.soak.armor"}}: {{ effectiveArmor }}
       {{/if}}
+      {{#if hardenedArmor}}({{localize "sr4.soak.hardenedArmor" rating=hardenedArmor}}){{/if}}
       {{#if soakBonus}} + {{localize "sr4.soak.soakBonus"}}: {{ soakBonus }}{{/if}}
       {{#if elementResistance}} + {{localize "sr4.resistance.title"}}: {{ elementResistance }}{{/if}}
     </span>

@@ -29,7 +29,7 @@ function isPerceptionSkill(skill) {
  * @param {import('@documents/index').SR4Actor} actor
  * @param {string} skillName
  * @param {{ dice?: number, weapon?: SR4Weapon, titleSuffix?: string, force?: number, edgeAvailableOverride?: boolean, edgePayment?: import('./pool-math.js').EdgePayment | null, visibility?: boolean, visualOnly?: boolean }} [options]
- * @returns {Promise<(Record<string, unknown> & {successes: number, isGlitch: boolean, rolledDice: number, edgeUsed: boolean, messageId: string | null}) | undefined>}
+ * @returns {Promise<(Record<string, unknown> & {successes: number, isGlitch: boolean, rolledDice: number, edgeUsed: boolean, messageId: string | null, magicalAttack: boolean}) | undefined>}
  */
 export async function rollSkillDialog(
   actor,

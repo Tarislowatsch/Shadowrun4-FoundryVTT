@@ -122,6 +122,9 @@ const UI_PARTIALS = {
   'item-toggle-equip': templatePath('ui/partials/item-toggle-equip.hbs'),
   'malus-input': templatePath('ui/partials/malus-input.hbs'),
   'matrix-action-button': templatePath('ui/partials/matrix-action-button.hbs'),
+  'magical-attack-checkbox': templatePath(
+    'ui/partials/magical-attack-checkbox.hbs'
+  ),
   'mentor-section': templatePath('ui/partials/mentor-section.hbs'),
   'meta-field': templatePath('ui/partials/meta-field.hbs'),
   'npc-item-list': templatePath('ui/partials/npc-item-list.hbs'),

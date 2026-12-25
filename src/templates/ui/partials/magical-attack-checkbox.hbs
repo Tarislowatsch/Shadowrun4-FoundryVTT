@@ -1,0 +1,9 @@
+{{#if magicalAttackAvailable}}
+<div class="form-group">
+  <label for="magicalAttack">
+    {{localize "sr4.roll.magicalAttack"}}
+    {{> tooltip text=(localize "sr4.tooltip.magicalAttack")}}
+  </label>
+  <input type="checkbox" class="sr4-checkbox" id="magicalAttack" name="magicalAttack" {{#if magicalAttackChecked}}checked{{/if}} />
+</div>
+{{/if}}

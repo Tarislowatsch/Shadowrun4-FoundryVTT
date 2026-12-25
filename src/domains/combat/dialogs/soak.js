@@ -1,4 +1,5 @@
 import { TEMPLATES, renderTemplate } from '@utils/templates';
+import { immunityArmorRating } from '@models/shared/hardened-armor-rules.js';
 import {
   createRollDialog,
   localize,
@@ -76,17 +77,48 @@ function armorPart(defender, armor) {
 
 /**
  * @param {import('@documents/index').SR4Actor} defender
- * @param {'ballistic' | 'impact' | null} armor
- * @param {boolean} isPhysical
+ * @param {boolean} magical
  * @returns {{ key: string, label: string, value: number }[]}
  */
-export function soakPoolParts(defender, armor, isPhysical) {
+function hardenedArmorParts(defender, magical) {
+  const hardened = /** @type {any} */ (defender).system.modifiers
+    ?.hardenedArmor;
+  const immunity = magical
+    ? 0
+    : immunityArmorRating(/** @type {any} */ (defender));
+  return [
+    {
+      key: 'hardenedArmor',
+      label: 'sr4.bonus.hardenedArmor',
+      value: hardened ?? 0,
+    },
+    {
+      key: 'immunityNormalWeapons',
+      label: 'sr4.bonus.immunityNormalWeapons',
+      value: immunity,
+    },
+  ].filter((part) => part.value > 0);
+}
+
+/**
+ * @param {import('@documents/index').SR4Actor} defender
+ * @param {'ballistic' | 'impact' | null} armor
+ * @param {boolean} isPhysical
+ * @param {{ magical: boolean }} options
+ * @returns {{ key: string, label: string, value: number }[]}
+ */
+export function soakPoolParts(defender, armor, isPhysical, { magical }) {
   const parts = [
     defender.type === 'vehicle'
       ? { key: 'body', label: 'sr4.vehicle.body', value: soakBody(defender) }
       : { key: 'BODY', label: 'sr4.stats.BODY', value: soakBody(defender) },
   ];
-  if (armor) parts.push(armorPart(defender, armor));
+  if (armor) {
+    parts.push(
+      armorPart(defender, armor),
+      ...hardenedArmorParts(defender, magical)
+    );
+  }
   return [...parts, ...soakBonusParts(defender, isPhysical)];
 }
 
@@ -113,7 +145,7 @@ export function defaultSoakPool(
  * @param {number} incomingDamage
  * @param {boolean} isPhysical
  * @param {number} effectiveArmor
- * @param {{ rawArmor?: number, ap?: number | null, apHalf?: boolean, elementResistance?: number }} [breakdown]
+ * @param {{ rawArmor?: number, hardenedArmor?: number, ap?: number | null, apHalf?: boolean, elementResistance?: number }} [breakdown]
  * @returns {Promise<{ hits: number, isGlitch: boolean, rolledDice: number, edgeUsed: boolean, messageId: string | null } | null>}
  */
 export async function openSoakDialog(
@@ -121,7 +153,7 @@ export async function openSoakDialog(
   incomingDamage,
   isPhysical,
   effectiveArmor,
-  { rawArmor, ap, apHalf, elementResistance = 0 } = {}
+  { rawArmor, hardenedArmor = 0, ap, apHalf, elementResistance = 0 } = {}
 ) {
   const body = soakBody(defender);
   const soakBonus = soakBonusFor(defender, isPhysical);
@@ -147,6 +179,7 @@ export async function openSoakDialog(
     effectiveArmor,
     soakBonus,
     rawArmor,
+    hardenedArmor,
     ap,
     apHalf,
     elementResistance,

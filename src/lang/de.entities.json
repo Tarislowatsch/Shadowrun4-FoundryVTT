@@ -7,6 +7,7 @@
       "complexForms": "Komplexe Formen",
       "createActor": "Akteur erstellen",
       "formula": "Formel",
+      "hardenedArmorWithoutRating": "{critter}: Die Kraft \"{power}\" hat keine Stufe und bekommt daher keine gehärtete Panzerung. Effekt-Vorlage \"Gehärtete Panzerung\" an der Kraft hinzufügen und die Stufe eintragen.",
       "optionalComplexForms": "Optionale komplexe Formen",
       "skillName": "Name",
       "skillRating": "Stufe",

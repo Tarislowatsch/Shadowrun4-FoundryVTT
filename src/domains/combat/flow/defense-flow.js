@@ -14,15 +14,18 @@ import {
   getElementResistance,
   computeElementArmorRules,
   buildElementOnApply,
+  hardenedArmorRating,
+  isDeflectedByHardenedArmor,
 } from '@models/index';
 import { ApplyDamageFlow } from './apply-damage-flow';
 import { SR4 } from '@config';
 
 /**
  * @param {import('@models/index').SR4Weapon} weapon
+ * @param {boolean} [magical]
  * @returns {object}
  */
-function buildWeaponSnapshot(weapon) {
+function buildWeaponSnapshot(weapon, magical) {
   /** @type {any} */
   const sys = weapon.system;
   const base = weapon.toObject();
@@ -36,6 +39,7 @@ function buildWeaponSnapshot(weapon) {
       armorType: sys.effectiveArmorType ?? sys.armorType,
       apHalf: sys.effectiveApHalf ?? false,
       gelRounds: sys.effectiveGelRounds ?? false,
+      magical: magical ?? sys.magical ?? false,
     },
   };
 }
@@ -44,6 +48,7 @@ function buildWeaponSnapshot(weapon) {
  * @typedef {object} CombatModifiers
  * @property {number} [wideDefenseMalus]
  * @property {number} [burstDamageBonus]
+ * @property {boolean} [magical]
  */
 
 /**
@@ -77,7 +82,7 @@ export async function emitDefenseTrigger(
   actor,
   weapon,
   successes,
-  { wideDefenseMalus = 0, burstDamageBonus = 0 } = {}
+  { wideDefenseMalus = 0, burstDamageBonus = 0, magical } = {}
 ) {
   if (!weapon?.type) return;
 
@@ -89,7 +94,7 @@ export async function emitDefenseTrigger(
     return;
   }
 
-  const weaponSnapshot = buildWeaponSnapshot(weapon);
+  const weaponSnapshot = buildWeaponSnapshot(weapon, magical);
 
   if (validTargets.length === 0) {
     if (
@@ -140,7 +145,7 @@ export async function emitDefenseTriggerForTarget(
   weapon,
   successes,
   targetUuid,
-  { wideDefenseMalus = 0, burstDamageBonus = 0 } = {}
+  { wideDefenseMalus = 0, burstDamageBonus = 0, magical } = {}
 ) {
   if (!weapon?.type) return;
 
@@ -151,7 +156,7 @@ export async function emitDefenseTriggerForTarget(
     return;
   }
 
-  const weaponSnapshot = buildWeaponSnapshot(weapon);
+  const weaponSnapshot = buildWeaponSnapshot(weapon, magical);
   await emitSystemSocket({
     action: 'triggerDefense',
     payload: {
@@ -168,23 +173,27 @@ export async function emitDefenseTriggerForTarget(
 /**
  * @param {import('@documents/index').SR4Actor} defender
  * @param {import('@models/index').SR4Weapon} weapon
- * @returns {{ raw: number, ap: number | null, apHalf: boolean, effective: number }}
+ * @returns {{ raw: number, hardened: number, ap: number | null, apHalf: boolean, effective: number }}
  */
 function getArmorBreakdown(defender, weapon) {
   /** @type {import('@models/index').SR4BaseCharacterSystem} */
   const sys = /** @type {any} */ (defender).system;
-  const raw =
+  const worn =
     defender.type === 'vehicle'
       ? (sys.effectiveArmor ?? sys.armor ?? 0)
       : weapon.system.armorType === 'impact'
         ? (sys.armor?.impact ?? 0)
         : (sys.armor?.ballistic ?? 0);
+  const hardened = hardenedArmorRating(/** @type {any} */ (defender), {
+    magical: !!weapon.system.magical,
+  });
+  const raw = worn + hardened;
   const apHalf = weapon.system.apHalf ?? false;
   const ap = apHalf ? null : (weapon.system.ap ?? 0);
   const effective = apHalf
     ? Math.max(Math.floor(raw / 2), 0)
     : Math.max(raw + (weapon.system.ap ?? 0), 0);
-  return { raw, ap, apHalf, effective };
+  return { raw, hardened, ap, apHalf, effective };
 }
 
 export class DefenseFlow {
@@ -304,6 +313,7 @@ export class DefenseFlow {
 
     const {
       raw: rawArmor,
+      hardened: hardenedArmor,
       ap,
       apHalf,
       effective: apEffectiveArmor,
@@ -320,6 +330,15 @@ export class DefenseFlow {
       effectiveArmor = 0;
     } else if (dt === 'METAL') {
       effectiveArmor = elementRules.effectiveArmor;
+    }
+    if (isDeflectedByHardenedArmor(hardenedArmor, baseDamage, effectiveArmor)) {
+      await ApplyDamageFlow.sendCombatSummary(
+        attacker.name,
+        defender.name,
+        'deflected',
+        { damage: baseDamage, armor: effectiveArmor }
+      );
+      return;
     }
     let isPhysical = isPhysicalDamageType(dt);
     if (isPhysical && baseDamage <= effectiveArmor) isPhysical = false;
@@ -355,6 +374,7 @@ export class DefenseFlow {
       openDialog: () =>
         openSoakDialog(defender, baseDamage, isPhysical, effectiveArmor, {
           rawArmor,
+          hardenedArmor,
           ap,
           apHalf,
           elementResistance,

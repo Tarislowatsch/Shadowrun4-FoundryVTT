@@ -65,7 +65,9 @@ export async function openSkillDialog(actor, skillName, dice, weapon) {
 
   if (!weapon) return;
   await resolveFinalSuccessesAndEmit(actor, result, (finalSuccesses) =>
-    emitDefenseTrigger(actor, weapon, finalSuccesses)
+    emitDefenseTrigger(actor, weapon, finalSuccesses, {
+      magical: result.magicalAttack,
+    })
   );
 }
 
@@ -92,6 +94,8 @@ async function _rollSkillForTarget(
     edgePayment,
   });
   await resolveFinalSuccessesAndEmit(actor, result, (finalSuccesses) =>
-    emitDefenseTriggerForTarget(actor, weapon, finalSuccesses, targetUuid)
+    emitDefenseTriggerForTarget(actor, weapon, finalSuccesses, targetUuid, {
+      magical: result.magicalAttack,
+    })
   );
 }

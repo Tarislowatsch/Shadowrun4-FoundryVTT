@@ -353,8 +353,8 @@ export class ApplyDamageFlow {
   /**
    * @param {string} attackerName
    * @param {string} defenderName
-   * @param {'potential'|'result'|'directSpell'|'evaded'|'spellNoEffect'|'missed'} mode
-   * @param {{ hits?: number, defense?: number, damage?: number, base?: number, soaked?: number, final?: number, spell?: string, isPhysical?: boolean }} params
+   * @param {'potential'|'result'|'directSpell'|'evaded'|'deflected'|'spellNoEffect'|'missed'} mode
+   * @param {{ hits?: number, defense?: number, damage?: number, armor?: number, base?: number, soaked?: number, final?: number, spell?: string, isPhysical?: boolean }} params
    */
   static async sendCombatSummary(attackerName, defenderName, mode, params) {
     const i18n = getGame().i18n;
@@ -376,6 +376,13 @@ export class ApplyDamageFlow {
         defender: defenderName,
         hits: params.hits,
         defense: params.defense,
+      });
+    } else if (mode === 'deflected') {
+      content = i18n.format('sr4.damage.chatDeflected', {
+        attacker: attackerName,
+        defender: defenderName,
+        damage: params.damage,
+        armor: params.armor,
       });
     } else if (mode === 'spellNoEffect') {
       content = i18n.format('sr4.damage.chatSpellNoEffect', {
